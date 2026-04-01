@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -124,8 +123,6 @@ public class EXMarketExpossureController {
 	 * public ResponseEntity<Object> getMyProfitT20(@PathVariable String marketid)
 	 * throws ParseException{
 	 * 
-	 * HttpSession session = request.getSession(true); EXUser usersession =(EXUser)
-	 * session.getAttribute("user");
 	 * 
 	 * if(usersession!=null) {
 	 * 
@@ -158,7 +155,6 @@ public class EXMarketExpossureController {
 	 * (bean.getAdminpartnership()/100));
 	 * 
 	 * 
-	 * } if(usersession.getUsertype() ==4) { hm.put("pnl1", pnl1); hm.put("pnl3",
 	 * pnl3);
 	 * 
 	 * }else { hm.put("pnl1", 0.0); hm.put("pnl3", 0.0);
@@ -180,8 +176,7 @@ public class EXMarketExpossureController {
 	@RequestMapping(value = "/getUserProfit", method = RequestMethod.POST)
 	public ResponseEntity<Object> getUserProfit(@RequestBody LinkedHashMap<String, String> filterData) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0.00");
 		String idtype = "";
 		if (usersession != null) {
@@ -204,7 +199,6 @@ public class EXMarketExpossureController {
 			new ArrayList<String>();
 			new HashMap<String, String>();
 			new UserLiability();
-			// marketExpoDAO.pnlparentIdWise(usersession.getId().toString(),usersession.getUsertype(),Integer.parseInt(filterData.get("eventid")));
 			usersLiability.addAll(marketExpoDAO.getUserList(usersession.getId().toString(), idtype,
 					Integer.parseInt(filterData.get("eventid"))));
 			if (!usersLiability.isEmpty()) {
@@ -303,8 +297,7 @@ public class EXMarketExpossureController {
 
 	@RequestMapping(value = "/getUserProfitNew", method = RequestMethod.POST)
 	public ResponseEntity<Object> getUserProfitNew(@RequestBody LinkedHashMap<String, String> filterData) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0.00");
 		HashMap<String, ArrayList<UserLiability>> hm = new HashMap<String, ArrayList<UserLiability>>();
 		String idtype = "";
@@ -391,25 +384,18 @@ public class EXMarketExpossureController {
 					} else if (usersession.getUsertype() == 0) {
 						for (EXUser bean : userlist) {
 							// ulib
-							// =marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid"));
 							if (bean.getUsertype() == 1) {
 
-								// usersLiability.add(marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid")));
 								// ulib
-								// =marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid"));
 								ids.add(bean.getId().toString());
 
 							} else if (bean.getUsertype() == 2) {
 
-								// usersLiability.add(marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid")));
 								// ulib
-								// =marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid"));
 
 							} else if (bean.getUsertype() == 3) {
 
-								// usersLiability.add(marketExpoDAO.pnlparentIdWise(bean.getUserid(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid")));
 								// ulib
-								// =marketExpoDAO.pnlparentIdWise(bean.getUserid(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid"));
 								userids.add(bean.getUserid().toString());
 
 							}
@@ -428,19 +414,14 @@ public class EXMarketExpossureController {
 					} else if (usersession.getUsertype() == 1) {
 						for (EXUser bean : userlist) {
 							// ulib =
-							// marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid"));
 							if (bean.getUsertype() == 2) {
 
-								// usersLiability.add(marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid")));
 								// ulib =
-								// marketExpoDAO.pnlparentIdWise(bean.getId().toString(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid"));
 								ids.add(bean.getId().toString());
 
 							} else if (bean.getUsertype() == 3) {
 
-								// usersLiability.add(marketExpoDAO.pnlparentIdWise(bean.getUserid(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid")));
 								// ulib =
-								// marketExpoDAO.pnlparentIdWise(bean.getUserid(),bean.getUsertype(),Integer.parseInt(filterData.get("eventid")),usersession.getUsertype(),filterData.get("marketid"));
 								userids.add(bean.getUserid().toString());
 
 							}
@@ -484,8 +465,7 @@ public class EXMarketExpossureController {
 	public ResponseEntity<Object> netExposure(@PathVariable("inPlay") Boolean inPlay,
 			@PathVariable("sportId") Integer sportId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 
 		ArrayList<LinkedHashMap<String, Object>> list1 = new ArrayList<LinkedHashMap<String, Object>>();
@@ -722,30 +702,17 @@ public class EXMarketExpossureController {
 	 * public ResponseEntity<Object> getMyProfitTeenPati20(@RequestBody
 	 * LinkedHashMap<String,String> requestData) throws ParseException{
 	 * 
-	 * HttpSession session = request.getSession(true); EXUser usersession =(EXUser)
-	 * session.getAttribute("user"); EXDateUtil dtutil = new EXDateUtil(); String
 	 * partnership =null; DecimalFormat df = new DecimalFormat("#0");
 	 * 
 	 * String gropuBypartnership =null; Integer parentId =0; String serchBy =null;
-	 * if(usersession!=null) { if(usersession.getUsertype() ==4){ // partnership =
 	 * "lib.adminpartnership/100"; gropuBypartnership ="lib.adminpartnership";
-	 * parentId = usersession.getId(); partnership = "adminpartnership"; serchBy
-	 * ="adminid"; }else if(usersession.getUsertype() ==6){ // partnership =
 	 * "lib.adminpartnership/100"; gropuBypartnership ="lib.adminpartnership";
-	 * parentId =Integer.parseInt(usersession.getParentid()); partnership =
-	 * "adminpartnership"; serchBy ="adminid"; }else if(usersession.getUsertype()
 	 * ==5){ //partnership = "lib.subadminpartnership/100"; gropuBypartnership
-	 * ="lib.subadminpartnership"; parentId = usersession.getId(); partnership =
 	 * "subadminpartnership"; serchBy ="subadminid"; }else
-	 * if(usersession.getUsertype() ==0){ //partnership =
 	 * "lib.supermasterpartnership/100"; gropuBypartnership
-	 * ="lib.supermasterpartnership"; parentId = usersession.getId(); partnership =
 	 * "supermasterpartnership"; serchBy ="supermasterid"; }else
-	 * if(usersession.getUsertype() ==1){ //partnership =
 	 * "lib.masterpartnership/100"; gropuBypartnership ="lib.masterpartnership";
-	 * parentId = usersession.getId(); partnership = "masterpartnership"; serchBy
 	 * ="masterid"; }else { // partnership = "lib.dealerpartnership/100";
-	 * gropuBypartnership ="lib.dealerpartnership"; parentId = usersession.getId();
 	 * partnership = "dealerpartnership"; serchBy ="dealerid"; }
 	 * ArrayList<UserLiability> laibility= new ArrayList<UserLiability>();
 	 * LinkedHashMap<String, Object> hm =new LinkedHashMap<String, Object>();
@@ -831,33 +798,20 @@ public class EXMarketExpossureController {
 	 * ResponseEntity<Object> getMyProfit(@RequestBody LinkedHashMap<String,String>
 	 * requestData) throws ParseException{
 	 * 
-	 * HttpSession session = request.getSession(true); EXUser usersession =(EXUser)
-	 * session.getAttribute("user"); EXDateUtil dtutil = new EXDateUtil(); String
 	 * partnership =null; DecimalFormat df = new DecimalFormat("#0");
 	 * 
 	 * String gropuBypartnership =null; Integer parentId =0; String serchBy =null;
-	 * if(usersession!=null) { if(usersession.getUsertype() ==4){
 	 * 
-	 * gropuBypartnership ="lib.adminpartnership"; parentId = usersession.getId();
 	 * partnership = "adminpartnership"; serchBy ="adminid"; }else
-	 * if(usersession.getUsertype() ==6){
 	 * 
 	 * gropuBypartnership ="lib.adminpartnership"; parentId
-	 * =Integer.parseInt(usersession.getParentid()); partnership =
-	 * "adminpartnership"; serchBy ="adminid"; }else if(usersession.getUsertype()
 	 * ==5){
 	 * 
 	 * gropuBypartnership ="lib.subadminpartnership"; parentId =
-	 * usersession.getId(); partnership = "subadminpartnership"; serchBy
-	 * ="subadminid"; }else if(usersession.getUsertype() ==0){ gropuBypartnership
-	 * ="lib.supermasterpartnership"; parentId = usersession.getId(); partnership =
 	 * "supermasterpartnership"; serchBy ="supermasterid"; }else
-	 * if(usersession.getUsertype() ==1){
 	 * 
-	 * gropuBypartnership ="lib.masterpartnership"; parentId = usersession.getId();
 	 * partnership = "masterpartnership"; serchBy ="masterid"; }else {
 	 * 
-	 * gropuBypartnership ="lib.dealerpartnership"; parentId = usersession.getId();
 	 * partnership = "dealerpartnership"; serchBy ="dealerid"; }
 	 * ArrayList<UserLiability> laibility= new ArrayList<UserLiability>();
 	 * LinkedHashMap<String, Object> hm =new LinkedHashMap<String, Object>();

@@ -11,7 +11,6 @@ import java.util.GregorianCalendar;
 import java.util.TimeZone;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -45,9 +44,6 @@ public class EXLogin {
 	@Autowired 
 	HttpServletRequest request;
 
-	@Autowired
-	HttpSession session;
-
 	EXDateUtil dtUtil = new EXDateUtil();
 	
 	
@@ -78,12 +74,11 @@ public class EXLogin {
 	public ModelAndView  index() {  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
 
 		EXMaintenance maintbean = maintenceRepo.findByid(1);
 	
         try {
-        	EXUser usersession =(EXUser) session.getAttribute("user");
+        	EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
         	InetAddress localhost = InetAddress.getLocalHost(); 
         
         	
@@ -106,8 +101,6 @@ public class EXLogin {
         			
         		}
         			
-        		session.removeAttribute("user");
-        		session.invalidate();
         	}
 			  appBean bean = appUrl();
 			 // model.addObject("appName", appName());
@@ -150,8 +143,7 @@ public class EXLogin {
 	public ModelAndView  sport(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
     
 		if(user!=null && (user.getUsertype()==0||user.getUsertype()==5 || user.getUsertype()==4 || user.getUsertype()==6))
 		{
@@ -179,8 +171,7 @@ public class EXLogin {
 	public ModelAndView  subadminSport(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && (user.getUsertype()==0||user.getUsertype()==5 || user.getUsertype()==4))
 		{
@@ -203,8 +194,7 @@ public class EXLogin {
 	public ModelAndView  superstockageSport(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null)
 		{
@@ -225,8 +215,7 @@ public class EXLogin {
 	public ModelAndView  dashboard(@PathVariable("sportid")int sportid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null)
 		{
@@ -251,8 +240,7 @@ public class EXLogin {
 	public ModelAndView  addAccount(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -288,7 +276,6 @@ public class EXLogin {
 			  }	
 			  else
 				{
-				session.removeAttribute("user");
 				model.setViewName("adminlogin");
 				}
 			}else {
@@ -310,8 +297,7 @@ public class EXLogin {
 	public ModelAndView  userList(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype()!=3)
 		{
@@ -335,8 +321,7 @@ public class EXLogin {
 	public ModelAndView  powerUserList(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype()!=3)
 		{
@@ -360,8 +345,7 @@ public class EXLogin {
 	public ModelAndView  userListByparentId(@PathVariable("parentId")Integer parentId,@PathVariable("Id")Integer Integer){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype()!=3)
 		{
@@ -385,8 +369,7 @@ public class EXLogin {
 	public ModelAndView  openFancy(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		  
 		if(user!=null)
 		{
@@ -398,7 +381,6 @@ public class EXLogin {
 				}
 				
 			}else{
-				session.removeAttribute("user");
 				model.setViewName("adminlogin");
 			}
 	
@@ -414,8 +396,7 @@ public class EXLogin {
 	public ModelAndView  finishedMatchFancy(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		  
 		if(user!=null)
 		{
@@ -427,7 +408,6 @@ public class EXLogin {
 				}
 				
 			}else{
-				session.removeAttribute("user");
 				model.setViewName("adminlogin");
 			}
 	
@@ -443,8 +423,7 @@ public class EXLogin {
 	public ModelAndView  reactTest(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype() == 5)
 		{
@@ -464,8 +443,7 @@ public class EXLogin {
 	public ModelAndView  event(@PathVariable("sportid")int sportid,@PathVariable("eventid")Integer  eventid,@PathVariable("marketid")String  marketid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()==3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -489,8 +467,7 @@ public class EXLogin {
 	public ModelAndView  matchOddPage(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null)
 		{
 			
@@ -509,8 +486,7 @@ public class EXLogin {
 	public ModelAndView  activeMatch(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && (user.getUsertype() == 5||user.getUsertype() == 4||user.getUsertype() == 0 || user.getUsertype() == 6))
 		{
@@ -532,8 +508,7 @@ public class EXLogin {
 	public ModelAndView  betHistory(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype() != 3)
 		{
@@ -555,8 +530,7 @@ public class EXLogin {
 	public ModelAndView  inactiveMatch(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null && (user.getUsertype() == 5||user.getUsertype() == 4||user.getUsertype() == 0))
 		{
 			model.setViewName("inactiveMatch");
@@ -572,8 +546,7 @@ public class EXLogin {
 	public ModelAndView  marketResult(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype() == 5)
 		{
@@ -590,8 +563,7 @@ public class EXLogin {
 	public ModelAndView  openMarket(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		    
 		if(user!=null)
 		{
@@ -603,7 +575,6 @@ public class EXLogin {
 				}
 				
 			}else{
-				session.removeAttribute("user");
 				model.setViewName("adminlogin");
 			}
 	
@@ -618,8 +589,7 @@ public class EXLogin {
 	public ModelAndView  myBet(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null  && user.getUsertype()==3)
 		{
@@ -641,8 +611,7 @@ public class EXLogin {
 	public ModelAndView  profitLoss(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null  && user.getUsertype()==3)
 		{
@@ -693,16 +662,13 @@ public class EXLogin {
 	public ModelAndView adminLogin(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
 
 		EXMaintenance maintbean = maintenceRepo.findByid(1);
 	
         try {
-        	EXUser usersession =(EXUser) session.getAttribute("user");
+        	EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
         	if(usersession!=null){
         		userLoginRepo.deleteByUserid(usersession.getUserid());
-        		session.removeAttribute("user");
-        		session.invalidate();
         	}
 			  appBean bean = appUrl();
 			  if(bean!=null){
@@ -732,8 +698,7 @@ public class EXLogin {
 	public ModelAndView minMaxBet(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype() == 4)
 		{
@@ -755,8 +720,7 @@ public class EXLogin {
 	public ModelAndView netExposure(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype() != 3)
 		{
@@ -777,8 +741,7 @@ public class EXLogin {
 	public ModelAndView openMarketist(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null   && user.getUsertype()!=3){
 			model.setViewName("openMarketList");			
 		}else{
@@ -794,8 +757,7 @@ public class EXLogin {
 	public ModelAndView  message(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null  && user.getUsertype()==4)
 		{
@@ -818,8 +780,7 @@ public class EXLogin {
 	public ModelAndView  innerExpo(@PathVariable("sportid")int sportid,@PathVariable("eventid")Integer  eventid,@PathVariable("marketid")String  marketid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -842,8 +803,7 @@ public class EXLogin {
 	public ModelAndView  liveMatchbets(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null  && user.getUsertype()!=3)
 		{
@@ -865,8 +825,7 @@ public class EXLogin {
 	public ModelAndView  profitAndLoss(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -885,8 +844,7 @@ public class EXLogin {
 	public ModelAndView  openBets(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		
 		if(user!=null)
@@ -900,7 +858,6 @@ public class EXLogin {
 					
 				}
 			}else{
-				session.removeAttribute("user");
 				model.setViewName("login");
 			}
 	
@@ -917,8 +874,7 @@ public class EXLogin {
 	public ModelAndView  statements(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null   && user.getUsertype()!=3)
 		{
@@ -940,8 +896,7 @@ public class EXLogin {
 	public ModelAndView  changePartnership(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null   && user.getUsertype()!=3)
 		{
@@ -963,8 +918,7 @@ public class EXLogin {
 	public ModelAndView  settlementlist(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null   && user.getUsertype()!=3)
 		{
@@ -988,8 +942,7 @@ public class EXLogin {
 	public ModelAndView  deletedBets(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null  && user.getUsertype()==5 || user.getUsertype()==4)
 		{
@@ -1011,8 +964,7 @@ public class EXLogin {
 	public ModelAndView  deleteBets(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null  && user.getUsertype()==5 || user.getUsertype()==4)
 		{
@@ -1034,8 +986,7 @@ public class EXLogin {
 	public ModelAndView  resultBets(@PathVariable("resultid")String resultid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			model.setViewName("resultBets");			
 		}else{
@@ -1054,8 +1005,7 @@ public class EXLogin {
 	
 	@RequestMapping(value="/cashTransaction")
 	public ModelAndView  cashTransaction(){  
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		ModelAndView model = new ModelAndView();
 		if(user!=null && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1075,8 +1025,7 @@ public class EXLogin {
 
 	@RequestMapping(value="/inactiveUser")
 	public ModelAndView  inactiveUser(){  
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		ModelAndView model = new ModelAndView();
 		if(user!=null  && user.getUsertype()==5){
 			model.setViewName("inactiveUser");				
@@ -1093,8 +1042,7 @@ public class EXLogin {
 	
 	@RequestMapping(value="/statementByUser/{userid}/{username}")
 	public ModelAndView  statementByUser(@PathVariable("userid")String userid,@PathVariable("username")String username){  
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		ModelAndView model = new ModelAndView();
 
 		if(user!=null){
@@ -1115,8 +1063,7 @@ public class EXLogin {
 	
 	@RequestMapping(value="/ledger")
 	public ModelAndView  ledger(){  
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		ModelAndView model = new ModelAndView();
 		
 		if(user!=null)
@@ -1124,7 +1071,6 @@ public class EXLogin {
 			if(user!=null  && user.getUsertype()!=3){
 				model.setViewName("ledger");
 			}else{
-				session.removeAttribute("user");
 				model.setViewName("adminlogin");
 			}
 	
@@ -1148,8 +1094,7 @@ public class EXLogin {
 	public ModelAndView minMaxBetSetAmount(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null)
 		{
@@ -1162,7 +1107,6 @@ public class EXLogin {
 					
 				}
 			}else{
-				session.removeAttribute("user");
 				model.setViewName("adminlogin");
 			}
 	
@@ -1179,8 +1123,7 @@ public class EXLogin {
 	public ModelAndView  sportDetail(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
 					model.setViewName("sportDetail");	
@@ -1202,8 +1145,7 @@ public class EXLogin {
 
 	@RequestMapping(value="/cashTransactionNew")
 	public ModelAndView  cashTransactionNew(){  
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		ModelAndView model = new ModelAndView();
 		if(user!=null && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1230,8 +1172,7 @@ public class EXLogin {
 //		InetAddress ipAddr1 = InetAddress.getLocalHost();
        
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 //		EXUser user = null;
 //		Calendar calendar = new GregorianCalendar();
 //		TimeZone timeZone = calendar.getTimeZone();
@@ -1281,8 +1222,7 @@ public class EXLogin {
 	public ModelAndView  currentBets(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype() != 3)
 		{
@@ -1305,8 +1245,7 @@ public class EXLogin {
 	public ModelAndView  powerUser(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null)
 		{
 
@@ -1322,7 +1261,6 @@ public class EXLogin {
 		}	
 		  else
 			{
-			session.removeAttribute("user");
 			model.setViewName("adminlogin");
 			}
 		
@@ -1336,8 +1274,7 @@ public class EXLogin {
 	public ModelAndView  changePassword(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null)
 		{
 
@@ -1349,7 +1286,6 @@ public class EXLogin {
 		}	
 		  else
 			{
-			session.removeAttribute("user");
 			model.setViewName("adminlogin");
 			}
 		
@@ -1370,8 +1306,7 @@ public class EXLogin {
 	public ModelAndView  addManualMatch(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null)
 		{
 
@@ -1387,7 +1322,6 @@ public class EXLogin {
 		}	
 		  else
 			{
-			session.removeAttribute("user");
 			model.setViewName("adminlogin");
 			}
 		
@@ -1402,8 +1336,7 @@ public class EXLogin {
 	public ModelAndView  casino(@PathVariable("sportId")Integer sportId){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1442,8 +1375,7 @@ public class EXLogin {
 	public ModelAndView  VCasino(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1468,8 +1400,7 @@ public class EXLogin {
 	public ModelAndView  LiveCasino(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1493,8 +1424,7 @@ public class EXLogin {
 	public ModelAndView  auraCasino(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1518,8 +1448,7 @@ public class EXLogin {
 	public ModelAndView  auraCasinoDetailPage(@PathVariable("gameId")Integer gameId, @PathVariable("matchId")Integer matchId){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1548,8 +1477,7 @@ public class EXLogin {
 	public ModelAndView  tponeday(@PathVariable("matchId")Integer matchId){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1571,8 +1499,7 @@ public class EXLogin {
 	public ModelAndView dtpt20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1594,8 +1521,7 @@ public class EXLogin {
 	public ModelAndView  tp2020(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1618,8 +1544,7 @@ public class EXLogin {
 	public ModelAndView  VTeenPattiOpen(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1643,8 +1568,7 @@ public class EXLogin {
 	public ModelAndView  VAndarBahar2(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1666,8 +1590,7 @@ public class EXLogin {
 	public ModelAndView  DLTeenPatti20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1690,8 +1613,7 @@ public class EXLogin {
 	public ModelAndView  DLTeenPatti1Day(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1713,8 +1635,7 @@ public class EXLogin {
 	public ModelAndView  VRoulette(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1736,8 +1657,7 @@ public class EXLogin {
 	public ModelAndView  VLucky7(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1760,8 +1680,7 @@ public class EXLogin {
 	public ModelAndView  Ab20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1783,8 +1702,7 @@ public class EXLogin {
 	public ModelAndView  Lucky7(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1808,8 +1726,7 @@ public class EXLogin {
 	public ModelAndView  VDT20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1832,8 +1749,7 @@ public class EXLogin {
 	public ModelAndView  DLDT20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1855,8 +1771,7 @@ public class EXLogin {
 	public ModelAndView  DLDT1DAY(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1880,8 +1795,7 @@ public class EXLogin {
 	public ModelAndView  VAAA(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1905,8 +1819,7 @@ public class EXLogin {
 	public ModelAndView  DLAAA(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1930,8 +1843,7 @@ public class EXLogin {
 	public ModelAndView  VBWD(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1956,8 +1868,7 @@ public class EXLogin {
 	public ModelAndView  DLBWD(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -1980,8 +1891,7 @@ public class EXLogin {
 //	public ModelAndView  DLPOKER20(@PathVariable("eventid")Integer eventid){  
 //
 //		ModelAndView model = new ModelAndView();
-//		HttpSession session = request.getSession(true);
-//		EXUser user =(EXUser) session.getAttribute("user");
+//		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 //		if(user!=null  && user.getUsertype()!=3)
 //		{
 //			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2003,8 +1913,7 @@ public class EXLogin {
 	public ModelAndView  DLAB20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2027,8 +1936,7 @@ public class EXLogin {
 	public ModelAndView  DLPOKER1DAY(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2051,8 +1959,7 @@ public class EXLogin {
 	public ModelAndView  VDTL20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2074,8 +1981,7 @@ public class EXLogin {
 	public ModelAndView  addAccountNew(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null) 
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2111,7 +2017,6 @@ public class EXLogin {
 			  }	
 			  else
 				{
-				session.removeAttribute("user");
 				model.setViewName("adminlogin");
 				}
 			}else {
@@ -2134,8 +2039,6 @@ public class EXLogin {
 
 		ModelAndView model = new ModelAndView();
 		/*
-		 * HttpSession session = request.getSession(true); EXUser user =(EXUser)
-		 * session.getAttribute("user"); if(user!=null && user.getUsertype()!=3) {
 		 * if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
 		 * model.setViewName("tv"); }else { model.setViewName("changePassword"); }
 		 * 
@@ -2152,8 +2055,7 @@ public class EXLogin {
 	public ModelAndView  lenadena(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2174,8 +2076,7 @@ public class EXLogin {
 	public ModelAndView  casinoresult(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null   && user.getUsertype()!=3)
 		{
@@ -2197,8 +2098,7 @@ public class EXLogin {
 	public ModelAndView  casinoProfitLoss(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
 					model.setViewName("casinoprofitloss");	
@@ -2217,8 +2117,7 @@ public class EXLogin {
 	public ModelAndView  matchMessage(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
 					model.setViewName("matchMessage");	
@@ -2238,8 +2137,7 @@ public class EXLogin {
 	public ModelAndView  closedAccount(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
 					model.setViewName("closedaccount");	
@@ -2259,8 +2157,7 @@ public class EXLogin {
 	public ModelAndView  casinoPnL(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
 					model.setViewName("casinoPnL");	
@@ -2279,8 +2176,7 @@ public class EXLogin {
 	public ModelAndView  auraPnL(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3){
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
 					model.setViewName("auraPnL");	
@@ -2321,8 +2217,7 @@ public class EXLogin {
 	public ModelAndView  userBetCount(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null   && user.getUsertype()==4)
 		{
@@ -2344,8 +2239,7 @@ public class EXLogin {
 	public ModelAndView  subAdminListforAuraMultiplier(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null   && user.getUsertype()==4)
 		{
@@ -2378,8 +2272,7 @@ public class EXLogin {
 	public ModelAndView  LPoker20(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2402,8 +2295,7 @@ public class EXLogin {
 	public ModelAndView  LCard32A(@PathVariable("eventid")Integer eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null  && user.getUsertype()!=3)
 		{
 			if(checkPasswordType(user.getUserid()).equalsIgnoreCase("new")) {
@@ -2424,8 +2316,7 @@ public class EXLogin {
 	public ModelAndView  marketUpdate(@PathVariable("eventid")Integer  eventid){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && (user.getUsertype() == 5||user.getUsertype() == 4||user.getUsertype() == 0 || user.getUsertype() == 6))
 		{

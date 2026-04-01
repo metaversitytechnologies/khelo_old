@@ -3,7 +3,6 @@ package com.exchange.api.controller;
 import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,8 +51,7 @@ public class BetModifiersController {
     	dto.setAura(updatedvalue);
     	dto.setId(id);
         ObjectCommonResponseModel responseModel = new ObjectCommonResponseModel();
-        HttpSession session = request.getSession(true);
-        EXUser usersession = (EXUser) session.getAttribute("user");
+        EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
         if (usersession.getUsertype() != 4) {
             responseModel.setStatus(false);
             responseModel.setMessage("Unauthorized request");
@@ -67,8 +65,7 @@ public class BetModifiersController {
 //    	@RequestBody BetModifierDTO dto
     	BetModifierDTO dto = null;
         ObjectCommonResponseModel responseModel = new ObjectCommonResponseModel();
-        HttpSession session = request.getSession(true);
-        EXUser usersession = (EXUser) session.getAttribute("user");
+        EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
         if (usersession.getUsertype() != 4) {
             responseModel.setStatus(false);
             responseModel.setMessage("Unauthorized request");
@@ -93,8 +90,7 @@ public class BetModifiersController {
     @PostMapping("/getOneUserBetResult1")
     public ResponseEntity<Object> getOneBet (){
     	ObjectCommonResponseModel responseModel = new ObjectCommonResponseModel();
-        HttpSession session = request.getSession(true);
-        EXUser usersession = (EXUser) session.getAttribute("user");
+        EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
         return betModifiersService.getOneBet(usersession.getUserid());
     }
 

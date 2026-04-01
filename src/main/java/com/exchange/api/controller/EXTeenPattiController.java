@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,8 +51,7 @@ public class EXTeenPattiController {
 	
 	@RequestMapping(value = "/VTP20Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> TP20Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -70,8 +68,7 @@ public class EXTeenPattiController {
 	
 	@RequestMapping(value = "/VOPENTPData", method = RequestMethod.GET)
 	public ResponseEntity<Object> VOPENTPData() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -90,8 +87,7 @@ public class EXTeenPattiController {
 	public ResponseEntity<Object> DTP20Data() throws Exception {
 	    
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String token =null;
 		String data =null;
 		JSONObject obj = new JSONObject();
@@ -123,8 +119,7 @@ public class EXTeenPattiController {
 	public ResponseEntity<Object> TeenPatti1DayData() throws Exception {
 	    
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String token =null;
 		String data =null;  
 		JSONObject obj = new JSONObject();
@@ -149,8 +144,7 @@ public class EXTeenPattiController {
 	
 	@RequestMapping(value = "/resultDetailVteeePatti/{marketId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> resultDetailVteeePatti(@PathVariable String marketId) throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -167,8 +161,7 @@ public class EXTeenPattiController {
 	
 	@RequestMapping(value = "/resultDetailLiveCasino/{marketId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> resultDetailLiveCasino(@PathVariable String marketId) throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		 DiamonCasinoResult  result =null;
 			if(usersession!=null) {
@@ -185,8 +178,7 @@ public class EXTeenPattiController {
 	
 	@RequestMapping(value = "/casinoresult/{eventId}/{date}", method = RequestMethod.GET)
 	public ResponseEntity<Object> casinoresult(@PathVariable Integer eventId,@PathVariable String date) throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -225,8 +217,7 @@ public class EXTeenPattiController {
 	
 //	@RequestMapping(value = "/casinoEvent", method = RequestMethod.GET)
 //	public ResponseEntity<Object> casinoEvent() throws Exception {
-//		HttpSession session = request.getSession();
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		if(usersession!=null) {
 //			ArrayList<Event> eventlist = eventRepo.findByType("Casino");
 //			return new ResponseEntity<Object>(eventlist, HttpStatus.OK);
@@ -236,8 +227,7 @@ public class EXTeenPattiController {
 	
 	@RequestMapping(value = "/casinoEvent", method = RequestMethod.GET)
 	public ResponseEntity<Object> casinoEvent() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if(usersession!=null) {
 			List<CasinoTable> eventlist =  casinoTableRepository.findAll();
 			for (CasinoTable ct : eventlist) {
@@ -255,8 +245,7 @@ public class EXTeenPattiController {
 	
 	@RequestMapping(value = "/VAB2Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> VAB2Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {

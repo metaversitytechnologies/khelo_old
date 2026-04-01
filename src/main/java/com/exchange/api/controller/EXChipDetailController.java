@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.apache.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,8 +60,7 @@ public class EXChipDetailController {
 	@RequestMapping(value = "/chipData", method = RequestMethod.GET)
 	public ResponseEntity<Object> chipData() {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		EXChipDetail chipdtl = new EXChipDetail();
 		ArrayList<EXChipDetail> list = chipRepo.findByUserIdOrderByCreatedOnAsc("apple");
@@ -79,8 +77,7 @@ public class EXChipDetailController {
 			@PathVariable("startDate") String startDate, @PathVariable("endDate") String endDate,
 			@PathVariable("reportType") String reportType, @PathVariable String childid) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		EXChipDetail chipdtl = new EXChipDetail();
 		if (childid != null) {
@@ -102,8 +99,7 @@ public class EXChipDetailController {
 			@PathVariable("startDate") String startDate, @PathVariable("endDate") String endDate,
 			@PathVariable String childid) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		EXChipDetail chipdtl = new EXChipDetail();
 		if (childid != null) {
@@ -125,8 +121,7 @@ public class EXChipDetailController {
 			@PathVariable("startDate") String startDate, @PathVariable("endDate") String endDate,
 			@PathVariable("reportType") String reportType, @PathVariable String childid, @PathVariable Integer pageNo) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			if (childid != null) {
@@ -166,8 +161,7 @@ public class EXChipDetailController {
 			@PathVariable("startDate") String startDate, @PathVariable("endDate") String endDate,
 			@PathVariable String childid) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		Date startDate1 = null, endDate1 = null;
 

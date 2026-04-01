@@ -142,6 +142,16 @@
           url: "/api/update-first-login-pass",
           type: "POST",
           contentType: "application/json",
+          beforeSend: function(xhr) {
+            var token = "";
+            try {
+              token = localStorage.getItem("jwtToken") || "";
+            } catch (e) {}
+            if (token) {
+              xhr.setRequestHeader("Authorization", "Bearer " + token);
+              xhr.setRequestHeader("X-Auth-Token", token);
+            }
+          },
           data: JSON.stringify({
             currentpassword: current,
             confirmpasswrod: newpass,

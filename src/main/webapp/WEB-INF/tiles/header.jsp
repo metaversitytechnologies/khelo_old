@@ -284,6 +284,133 @@
        <script>
 
       var  userType='${user.usertype}';
+	  var isRefreshingToken = false;
+	  var backgroundRefreshTimer = null;
+
+			function getCookieValue(name) {
+				var cookieString = '; ' + document.cookie;
+				var parts = cookieString.split('; ' + name + '=');
+				if (parts.length === 2) {
+					return parts.pop().split(';').shift();
+				}
+				return '';
+			}
+
+			function createRandomToken() {
+				if (window.crypto && window.crypto.getRandomValues) {
+					var bytes = new Uint8Array(16);
+					window.crypto.getRandomValues(bytes);
+					var parts = [];
+					for (var i = 0; i < bytes.length; i++) {
+						parts.push(('0' + bytes[i].toString(16)).slice(-2));
+					}
+					return parts.join('');
+				}
+				return String(new Date().getTime()) + String(Math.random()).replace('.', '');
+			}
+
+			function ensureCsrfToken() {
+				var csrfToken = getCookieValue('csrfToken');
+				if (csrfToken) {
+					return csrfToken;
+				}
+
+				csrfToken = createRandomToken();
+				var cookieValue = 'csrfToken=' + csrfToken + '; path=/; SameSite=Lax';
+				if (window.location.protocol === 'https:') {
+					cookieValue += '; Secure';
+				}
+				document.cookie = cookieValue;
+				return csrfToken;
+			}
+
+			function refreshAccessTokenSync() {
+				if (isRefreshingToken) {
+					return false;
+				}
+				isRefreshingToken = true;
+				var refreshed = false;
+				$.ajax({
+					type: 'POST',
+					url: '<s:url value="/api/auth/refresh"/>',
+					async: false,
+					success: function(jsondata, textStatus, xhr) {
+						if (xhr.status === 200 && jsondata && jsondata.token) {
+							try { localStorage.setItem('jwtToken', jsondata.token); } catch (e) {}
+							refreshed = true;
+						}
+					}
+				});
+				isRefreshingToken = false;
+				return refreshed;
+			}
+
+			function refreshAccessTokenInBackground() {
+				if (isRefreshingToken) {
+					return;
+				}
+				isRefreshingToken = true;
+				$.ajax({
+					type: 'POST',
+					url: '<s:url value="/api/auth/refresh"/>',
+					success: function(jsondata, textStatus, xhr) {
+						if (xhr.status === 200 && jsondata && jsondata.token) {
+							try { localStorage.setItem('jwtToken', jsondata.token); } catch (e) {}
+						}
+					},
+					complete: function(xhr) {
+						isRefreshingToken = false;
+						if (xhr && xhr.status === 401) {
+							try { localStorage.removeItem('jwtToken'); } catch (e) {}
+							window.location.replace('<s:url value="/adminlogin"/>');
+						}
+					}
+				});
+			}
+
+			$.ajaxPrefilter(function(options, originalOptions, jqXHR) {
+				var token = '';
+				var csrfToken = '';
+				try {
+					token = localStorage.getItem('jwtToken') || '';
+				} catch (e) {}
+				csrfToken = ensureCsrfToken();
+
+				options._originalOptions = originalOptions;
+
+				if (token) {
+					jqXHR.setRequestHeader('Authorization', 'Bearer ' + token);
+					jqXHR.setRequestHeader('X-Auth-Token', token);
+				}
+
+				if (options.url && options.url.indexOf('/api/') !== -1 && csrfToken) {
+					jqXHR.setRequestHeader('X-CSRF-Token', csrfToken);
+				}
+			});
+
+			$(document).ajaxError(function(event, jqXHR, settings) {
+				if (!settings || !settings.url || settings.url.indexOf('/api/') === -1) {
+					return;
+				}
+				if (settings.url.indexOf('/api/loginadmin') !== -1 || settings.url.indexOf('/api/auth/refresh') !== -1) {
+					return;
+				}
+				if (jqXHR.status !== 401 || settings._retry) {
+					return;
+				}
+
+				if (!refreshAccessTokenSync()) {
+					try {
+						localStorage.removeItem('jwtToken');
+					} catch (e) {}
+					window.location.replace('<s:url value="/adminlogin"/>');
+					return;
+				}
+
+				var retryOptions = $.extend(true, {}, settings);
+				retryOptions._retry = true;
+				$.ajax(retryOptions);
+			});
     //  console.log("logo==>"+${appName})
      
       $("#logo").html('${appName}')
@@ -318,6 +445,12 @@
 			$(".self_chip_deposite_Popup").removeClass('active');
 		});
 		headerData();
+		ensureCsrfToken();
+		if (!backgroundRefreshTimer) {
+			backgroundRefreshTimer = setInterval(function() {
+				refreshAccessTokenInBackground();
+			}, 90 * 1000); // 90 seconds - refreshes before 2-min refresh token expires
+		}
 		//findSportByTypeAndStatus();
 		
        });
@@ -349,6 +482,7 @@
        			url:'<s:url value="/api/logout?id="/>'+id,
       			success: function(jsondata, textStatus, xhr) {
       				if(xhr.status == 200){
+						try { localStorage.removeItem('jwtToken'); } catch (e) {}
      	  				location.replace("<s:url value="/admin"/>")	  					
       				}
         		}

@@ -3,7 +3,6 @@ package com.exchange.api.controller;
 import java.util.LinkedHashMap;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,8 +33,7 @@ public class EXLucky7Controller {
 	
 	@RequestMapping(value = "/VLucky7Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> VLucky7Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -52,8 +50,7 @@ public class EXLucky7Controller {
 	
 	@RequestMapping(value = "/Lucky7Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> Lucky7Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String token =null;
 		String data =null;
 		JSONObject obj = new JSONObject();
@@ -79,8 +76,7 @@ public class EXLucky7Controller {
 	
 	@RequestMapping(value = "/VRouletteData", method = RequestMethod.GET)
 	public ResponseEntity<Object> VRouletteData() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String token =null;
 		String data =null;
 		JSONObject obj = new JSONObject();
@@ -105,8 +101,7 @@ public class EXLucky7Controller {
 	
 	@RequestMapping(value = "/resultDetailVLucky7/{marketId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> resultDetailVLucky7(@PathVariable String marketId) throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {

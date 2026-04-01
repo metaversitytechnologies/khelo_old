@@ -121,7 +121,18 @@
         });
         
         function adminLogin(code){
-        	data = {userid:'<%=session.getAttribute("usreidtpo")%>',password:'<%=session.getAttribute("usreidpaso")%>',otp:code}
+          var pendingUser = '';
+          var pendingPass = '';
+          try {
+            pendingUser = localStorage.getItem("pendingLoginUser") || '';
+            pendingPass = localStorage.getItem("pendingLoginPass") || '';
+          } catch (e) {}
+          if (!pendingUser || !pendingPass) {
+            $(".auth-code-input").val('');
+            $('.auth-code-input').first().focus();
+            return;
+          }
+          data = {userid: pendingUser, password: pendingPass, otp: code}
         	
         	
         	$.ajax({
@@ -133,6 +144,13 @@
         	
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status == 200){
+          var headerToken = xhr.getResponseHeader("X-Auth-Token");
+          var bodyToken = jsondata.token;
+          if (headerToken || bodyToken) {
+            var effectiveToken = headerToken || bodyToken;
+            console.log("JWT Token:", effectiveToken);
+            try { localStorage.setItem("jwtToken", effectiveToken); } catch (e) {}
+          }
         				if(jsondata.type =="error"){
         					$(".auth-code-input").val('');
         					$('.auth-code-input').first().focus();
@@ -143,6 +161,10 @@
         					} else if (jsondata.message == 'authotprequired') {
         						//location.replace("<s:url value='/api/secureOtpLogin'/>");
         					} else {
+              try {
+                localStorage.removeItem("pendingLoginUser");
+                localStorage.removeItem("pendingLoginPass");
+              } catch (e) {}
         						location.replace("/adminlogin");
         					}
         					

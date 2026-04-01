@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.TimeZone;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.apache.log4j.Logger;
@@ -203,8 +202,7 @@ public class EXbetController {
 	@RequestMapping(value = "/getbets", method = RequestMethod.POST)
 	public ResponseEntity<Object> getBets(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
@@ -241,8 +239,7 @@ public class EXbetController {
 
 		responseBean = new ResponseBean();
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			responseBean = exBetService.rollbackMatchBet(id);
@@ -256,8 +253,7 @@ public class EXbetController {
 	@RequestMapping(value = "/getTotalLiabilities", method = RequestMethod.GET)
 	public ResponseEntity<Object> getTotalLiabilities() {
 		ArrayList<UserLiability> liability;
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0.00");
 
 		if (usersession != null) {
@@ -286,8 +282,7 @@ public class EXbetController {
 	public ResponseEntity<Object> getMatchList(@RequestParam(name = "marketname", required = true) String marketname,
 			@RequestParam(name = "isactive", required = true) Boolean isactive) {
 		ArrayList<Market> list = null;
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 
 			list = (ArrayList<Market>) eventMarketRepository.findByMarketnameAndIsactiveAndIsResult(marketname,
@@ -321,8 +316,7 @@ public class EXbetController {
 	public ResponseEntity<Object> getActiveMatchBetList(
 			@RequestParam(name = "marketid", required = true) String marketid,
 			@RequestParam(name = "isactive", required = true) Boolean isactive) {
-		HttpSession session = request.getSession();
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (user != null) {
 			ArrayList<ExMatchOddsBet> list = (ArrayList<ExMatchOddsBet>) placebetrepository.findByMarketidAndIsactiveOrderByIdDesc(marketid, isactive);
@@ -346,8 +340,7 @@ public class EXbetController {
 
 	@RequestMapping(value = "/getMatchedBets", method = RequestMethod.GET)
 	public ResponseEntity<Object> getMatchedBets(@RequestParam(name = "eventid", required = true) int eventid) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMatchOddsBet> bets = new ArrayList<ExMatchOddsBet>();
 		if (usersession != null) {
 			if (eventid == 0) {
@@ -388,8 +381,7 @@ public class EXbetController {
 	public ResponseEntity<Object> getDateWisebets(@RequestBody LinkedHashMap<String, String> filterData) {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
@@ -435,8 +427,7 @@ public class EXbetController {
 	@RequestMapping(value = "/getAdminMatchedBets", method = RequestMethod.GET)
 	public ResponseEntity<Object> getAdminMatchedBets(@RequestParam Integer eventid, @RequestParam Integer startpage,
 			@RequestParam Integer endpage) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXDateUtil dtUtil = new EXDateUtil();
 
 		SimpleDateFormat dateFormater = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -570,8 +561,7 @@ public class EXbetController {
 	@RequestMapping(value = "/getdeletedbets", method = RequestMethod.POST)
 	public ResponseEntity<Object> getdeletedbets(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
@@ -638,22 +628,14 @@ public class EXbetController {
 	 * resultid,@RequestParam Integer page,@RequestParam Integer count) throws
 	 * ParseException{ SimpleDateFormat dateFormater = new
 	 * SimpleDateFormat("yyyy-MM-dd HH:mm:ss"); SimpleDateFormat date = new
-	 * SimpleDateFormat("MMM dd, yyyy hh:mm:ss a"); HttpSession session =
-	 * request.getSession(true); EXUser usersession =(EXUser)
-	 * session.getAttribute("user");
 	 * 
 	 * if(usersession!=null){
 	 * 
-	 * String usertype = ""; if(usersession.getUsertype()==4){ usertype="adminid"; }
-	 * else if(usersession.getUsertype()==5){ usertype="subadminid"; } else
-	 * if(usersession.getUsertype()==0){ usertype="supermasterid"; }else
-	 * if(usersession.getUsertype()==1){ usertype="masterid"; }else{
 	 * usertype="dealerid"; }
 	 * 
 	 * ArrayList<ExMatchOddsBet> resultList = new ArrayList<>();
 	 * 
 	 * resultList =betlistDao.getResultBets("", usertype,
-	 * usersession.getId().toString(),page,count); EXDateUtil dtUtil = new
 	 * EXDateUtil(); if(!resultList.isEmpty()){ for(int
 	 * i=0;i<resultList.size();i++){ //
 	 * //resultList.get(i).setDate(date.format(dateFormater.parse(dateFormater.
@@ -681,11 +663,6 @@ public class EXbetController {
 	 * 
 	 * responseBean = new ResponseBean(); ExMatchOddsBet placeBet = new
 	 * ExMatchOddsBet(); UserLiability liability = new UserLiability();
-	 * DecimalFormat df = new DecimalFormat("#0.00"); HttpSession session =
-	 * request.getSession(true); EXUser usersession =(EXUser)
-	 * session.getAttribute("user"); String id =""; if(usersession.getUsertype() ==
-	 * 4) { id = usersession.getId().toString(); }else { id =
-	 * usersession.getAdminid(); } ArrayList<ExMatchOddsBet> bets =
 	 * placebetrepository.findByMatchidAndIsactiveAndAdminid(eventid, true,id);
 	 * if(usersession != null&& !bets.isEmpty()){ for(int b=0;b<bets.size();b++){
 	 * placeBet = bets.get(b); EXUser user =
@@ -695,7 +672,6 @@ public class EXbetController {
 	 * date = new Date();
 	 * 
 	 * placeBet.setIsactive(false);
-	 * placeBet.setDeletedBy(usersession.getId().toString());
 	 * placeBet.setUpdatedon(date);
 	 * 
 	 * Double price = placeBet.getPricevalue() - 1.00; Double stake =
@@ -781,7 +757,6 @@ public class EXbetController {
 	 * 
 	 * if(user!=null){
 	 * user.setSecondrybanlce(BigDecimal.valueOf(Double.valueOf(df.format(balance-
-	 * liabilityDiff)))); usersession.setSecondrybanlce(user.getSecondrybanlce()); }
 	 * placebetrepository.deleteById(placeBet.getId());
 	 * liabilityRepository.save(liability); userRepo.save(user); if(placeBet!=null
 	 * && liabilityRepository.findByid(liability.getId()).getLiability()
@@ -809,8 +784,7 @@ public class EXbetController {
 	public ResponseEntity<Object> pauseplaymarket(@RequestParam(name = "marketid", required = true) String marketid) {
 		responseBean = new ResponseBean();
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		try {
 			Market bean = null;
 			if (usersession != null) {
@@ -856,8 +830,7 @@ public class EXbetController {
 
 	@RequestMapping(value = "/getIsPause", method = RequestMethod.GET)
 	public ResponseEntity<Object> getIsPause(@RequestParam(name = "marketid", required = true) String marketid) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		responseBean = new ResponseBean();
 		Market bean = eventMarketRepository.findBymarketid(marketid);
 		try {
@@ -879,8 +852,7 @@ public class EXbetController {
 	}
 
 	public String setResult1(MarketResult result) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		DecimalFormat df = new DecimalFormat("#0.00");
 		EXDateUtil dtUtil = new EXDateUtil();
@@ -922,8 +894,7 @@ public class EXbetController {
 	}
 
 	public String makeMarkertTrue(MarketResult result) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
@@ -950,8 +921,7 @@ public class EXbetController {
 	}
 
 	public String setFancyResult(ExFancyResult result) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		DecimalFormat df = new DecimalFormat("#0.00");
 		EXDateUtil dtUtil = new EXDateUtil();
@@ -984,8 +954,7 @@ public class EXbetController {
 	}
 
 	public String makeFancyTrue(Integer id) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
@@ -1005,8 +974,7 @@ public class EXbetController {
 		ResponseBean responseBean = new ResponseBean();
 		DecimalFormat df = new DecimalFormat("#0.00");
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		RestTemplate restTemplate = new RestTemplate();
 		try {
 			if (usersession != null) {
@@ -1048,8 +1016,7 @@ public class EXbetController {
 	@RequestMapping(value = "/userProfitLoss", method = RequestMethod.POST)
 	public ResponseEntity<Object> userProfitLoss(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
@@ -1130,8 +1097,7 @@ public class EXbetController {
 			throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		DecimalFormat df = new DecimalFormat("#0");
 
@@ -1197,8 +1163,7 @@ public class EXbetController {
 			throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		DecimalFormat df = new DecimalFormat("#0");
 
@@ -1233,8 +1198,7 @@ public class EXbetController {
 			throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		DecimalFormat df = new DecimalFormat("#0");
 
@@ -1270,8 +1234,7 @@ public class EXbetController {
 			throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		DecimalFormat df = new DecimalFormat("#0");
 
@@ -1308,8 +1271,7 @@ public class EXbetController {
 			throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		
 //		DecimalFormat df = new DecimalFormat("#.00");
@@ -1354,12 +1316,9 @@ public class EXbetController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 		
 //		responseBean = new ResponseBean();
-//		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //
 //		/*usersession =new EXUser();
-//		usersession.setUserid("mango");
-//		usersession.setUsertype(4);*/
 //		DecimalFormat df = new DecimalFormat("#0");
 //
 //		Double totalpnl =0.0;
@@ -1373,10 +1332,8 @@ public class EXbetController {
 //			if (!filterData.get("userId").equalsIgnoreCase("-1")) {
 //				userId = filterData.get("userId");
 //			} else {
-//				userId = usersession.getUserid();
 //			}
 //			Integer id = userRepo.findByUserid(userId).getId();
-//			ArrayList<EXLedger> ledgerlist = nativeQueryDao.profitLossCasino(filterData.get("startdate"), filterData.get("enddate"), usersession.getUsertype(),userId, filterData);
 //			for (EXLedger led : ledgerlist) {
 //
 //				led.setDownlineamount(nativeQueryDao.downLinePnlMatchWiseCasino(led.getMatchid(), id, "led.matchid", filterData));
@@ -1404,8 +1361,7 @@ public class EXbetController {
 			throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		
 //		DecimalFormat df = new DecimalFormat("#.00");
@@ -1450,12 +1406,9 @@ public class EXbetController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 		
 //		responseBean = new ResponseBean();
-//		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //
 //		/*usersession =new EXUser();
-//		usersession.setUserid("mango");
-//		usersession.setUsertype(4);*/
 //		DecimalFormat df = new DecimalFormat("#0");
 //
 //		Double totalpnl =0.0;
@@ -1469,10 +1422,8 @@ public class EXbetController {
 //			if (!filterData.get("userId").equalsIgnoreCase("-1")) {
 //				userId = filterData.get("userId");
 //			} else {
-//				userId = usersession.getUserid();
 //			}
 //			Integer id = userRepo.findByUserid(userId).getId();
-//			ArrayList<EXLedger> ledgerlist = nativeQueryDao.profitLossCasino(filterData.get("startdate"), filterData.get("enddate"), usersession.getUsertype(),userId, filterData);
 //			for (EXLedger led : ledgerlist) {
 //
 //				led.setDownlineamount(nativeQueryDao.downLinePnlMatchWiseCasino(led.getMatchid(), id, "led.matchid", filterData));
@@ -1503,8 +1454,7 @@ public class EXbetController {
 			throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 //		DecimalFormat df = new DecimalFormat("#0");
 
@@ -1550,8 +1500,7 @@ public class EXbetController {
 	@RequestMapping(value = "/commDetail", method = RequestMethod.POST)
 	public ResponseEntity<Object> commDetail(@RequestBody LinkedHashMap<String, String> filterData) {
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 		
 		if(usersession!=null) {
 			String userId = null;
@@ -1663,8 +1612,7 @@ public class EXbetController {
 	public ResponseEntity<Object> userCashTransaction(@RequestParam String id, @RequestParam String downlinetype,
 			@RequestParam Integer pagintype, Integer startpage) throws ParseException {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#");
 		ArrayList<EXLedger> ledgerlist = new ArrayList<EXLedger>();
 		ArrayList<EXLedger> ledgerlisttotal = new ArrayList<EXLedger>();
@@ -1775,8 +1723,7 @@ public class EXbetController {
 	public ResponseEntity<Object> userLedger(@RequestParam String parentid, @RequestParam String type)
 			throws ParseException {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExCashTransation> tranlistdena = new ArrayList<ExCashTransation>();
 		ArrayList<ExCashTransation> tranlistlena = new ArrayList<ExCashTransation>();
 		HashMap<String, ArrayList<ExCashTransation>> hmtran = new HashMap<String, ArrayList<ExCashTransation>>();
@@ -1830,9 +1777,6 @@ public class EXbetController {
 	 * RequestMethod.GET) public ResponseEntity<Object> sportdetailHomeScreenNew()
 	 * throws ParseException{
 	 * 
-	 * responseBean = new ResponseBean(); HttpSession session =
-	 * request.getSession(true); EXUser usersession =(EXUser)
-	 * session.getAttribute("user");
 	 * 
 	 * DecimalFormat df = new DecimalFormat("#0.00"); ArrayList<EXLedger> ledger =
 	 * new ArrayList<EXLedger>(); ledger = (ArrayList<EXLedger>)
@@ -1849,8 +1793,7 @@ public class EXbetController {
 	@RequestMapping(value = "/sessionPlusMinus", method = RequestMethod.GET)
 	public ResponseEntity<Object> sessionPlusMinus(@RequestParam Integer eventid) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		ArrayList<EXLedger> ledgerlist = nativeQueryDao.sessionPlusMinus(eventid, usersession.getId());
 		EXLedger ledger = new EXLedger();
@@ -1869,10 +1812,8 @@ public class EXbetController {
 	@RequestMapping(value = "/betByFancyId", method = RequestMethod.GET)
 	public ResponseEntity<Object> betByFancyId(@RequestParam String fancyid) {
 		// resultList =betlistDao.getResultBets("", usertype,
-		// usersession.getId().toString(),page,count);
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		String usertype = "";
 		if (usersession.getUsertype() == 4) {
@@ -1903,8 +1844,7 @@ public class EXbetController {
 
 	@RequestMapping(value = "/getAdminViewMoreBets/{eventid}/{id}/{usertype}/{type}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getAdminViewMoreBets(@PathVariable Integer eventid, @PathVariable String id,@PathVariable Integer usertype,@PathVariable String type) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 	
 		ArrayList<ExMatchOddsBet> bets = null;
 		
@@ -2045,8 +1985,7 @@ public class EXbetController {
 	@RequestMapping(value = "/betHistoryBets", method = RequestMethod.POST)
 	public ResponseEntity<Object> betHistoryBets(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMatchOddsBet> betlist = new ArrayList<ExMatchOddsBet>();
 		ArrayList<ExMatchOddsBetMongo> betList= new ArrayList<ExMatchOddsBetMongo>();
 		
@@ -2118,8 +2057,7 @@ public class EXbetController {
 	@RequestMapping(value = "/currentBetsNew", method = RequestMethod.POST)
 	public ResponseEntity<Object> currentBetsNew(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMatchOddsBet> betlist = new ArrayList<ExMatchOddsBet>();
 
 		ArrayList<ExMatchOddsBetMongo> betList= new ArrayList<ExMatchOddsBetMongo>();
@@ -2171,8 +2109,7 @@ public class EXbetController {
 	@RequestMapping(value = "/betHistory", method = RequestMethod.POST)
 	public ResponseEntity<Object> betHistory(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMatchOddsBet> betsList = new ArrayList<>();
 
 		ArrayList<ExMatchOddsBetMongo> betList= new ArrayList<ExMatchOddsBetMongo>();
@@ -2256,8 +2193,7 @@ public class EXbetController {
 	@RequestMapping(value = "/deletedBets", method = RequestMethod.POST)
 	public ResponseEntity<Object> deletedBets(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 	//	ArrayList<ExMatchOddsBet> betsList = new ArrayList<>();
 		ArrayList<ExMatchOddsBetMongo> betList= new ArrayList<ExMatchOddsBetMongo>();
 		
@@ -2267,7 +2203,6 @@ public class EXbetController {
 			try {
 				// betsList.addAll(betlistDao.betHistory(filterData.get("marketId"),
 				// Integer.parseInt(filterData.get("matchId")), false, filterData.get("userId"),
-				// false,usersession.getUsertype()));
 
 				Integer parentId = 0;
 				String serchBy = null;
@@ -2352,8 +2287,7 @@ public class EXbetController {
 	@RequestMapping(value = "/betHistoryDetails", method = RequestMethod.POST)
 	public ResponseEntity<Object> betHistoryDetails(@RequestBody filterKeyBetList filterData) throws ParseException {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		
 
@@ -2400,12 +2334,9 @@ public class EXbetController {
 	@RequestMapping(value = "/betHistoryDetailsWithStatusTrue", method = RequestMethod.POST)
 	public ResponseEntity<Object> betHistoryDetailsWithStatusTrue(@RequestBody filterKeyBetList filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		/*
-		 * EXUser usersession = new EXUser(); usersession.setId(1);
-		 * usersession.setUsertype(4);
 		 */
 		List<ExMatchOddsBetMongo> betsList = new ArrayList<>();
 
@@ -2449,8 +2380,7 @@ public class EXbetController {
 			@RequestParam String id, @RequestParam boolean isactive) {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
 		
 
@@ -2489,8 +2419,7 @@ public class EXbetController {
 	@RequestMapping(value = "/currentBetsNetExpo/{userId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> currentBetsNetExpo(@PathVariable String userId) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMatchOddsBet> betlist = new ArrayList<ExMatchOddsBet>();
 
 		if (usersession != null) {
@@ -2625,8 +2554,7 @@ public class EXbetController {
 	@RequestMapping(value = "/betHistoryAccStemement", method = RequestMethod.POST)
 	public ResponseEntity<Object> betHistoryAccStemement(@RequestBody LinkedHashMap<String, String> filterData) {
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMatchOddsBet> betsList = new ArrayList<>();
 
 		ArrayList<ExMatchOddsBetMongo> betList= new ArrayList<ExMatchOddsBetMongo>();

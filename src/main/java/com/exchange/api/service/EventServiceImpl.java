@@ -347,7 +347,6 @@ public class EventServiceImpl implements EventService{
 										if(ex.getJSONArray("availableToBack").length()!=0 && ex.getJSONArray("availableToBack")!=null){
 											JSONArray availableBack = ex.getJSONArray("availableToBack");            		
 											selIds.add(j+1);           		
-										//	String bhaotype = "0.0"+usersession.getBhaotype();
 											if(availableBack.length()>2){
 												for(int b=0;b<availableBack.length();b++){
 													JSONObject backObject = new JSONObject();

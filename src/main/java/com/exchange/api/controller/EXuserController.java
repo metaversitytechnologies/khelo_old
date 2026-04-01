@@ -1,3 +1,4 @@
+
 package com.exchange.api.controller;
 
 import java.math.BigDecimal;
@@ -6,6 +7,9 @@ import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.net.URL;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.text.DateFormat;
 import java.text.DecimalFormat;
@@ -23,10 +27,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TimeZone;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 
 import org.apache.commons.lang3.StringUtils;
@@ -34,6 +40,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -62,6 +69,7 @@ import com.exchange.api.bean.EXUser;
 import com.exchange.api.bean.EXUserLogin;
 import com.exchange.api.bean.ExCashTransation;
 import com.exchange.api.bean.ExMatchOddsBetMongo;
+import com.exchange.api.bean.JwtTokenMongo;
 import com.exchange.api.bean.ResponseBean;
 import com.exchange.api.bean.UserIp;
 import com.exchange.api.bean.UserLiability;
@@ -89,12 +97,15 @@ import com.exchange.api.repositiry.FancyResultRepository;
 import com.exchange.api.repositiry.LiabilityRepository;
 import com.exchange.api.repositiry.MarketRepository;
 import com.exchange.api.repositiry.MarketResultRepository;
+import com.exchange.api.repositiry.JwtTokenMongoRepository;
 import com.exchange.api.repositiry.UserIpRepository;
 import com.exchange.api.service.EXuserService;
 import com.exchange.constants.RouteConstants;
 import com.exchange.requestmodel.FirstLoginChangePassReqBody;
+import com.exchange.requestmodel.LoginAdminRequest;
 import com.exchange.requestmodel.RequestVerifyOtp;
 import com.exchange.responsemodel.ResponseAuthApp;
+import com.exchange.security.JwtTokenUtil;
 import com.exchange.util.EXConstants;
 import com.exchange.util.EXDateUtil;
 import com.exchange.util.GenerateTransactionPassword;
@@ -120,9 +131,6 @@ public class EXuserController {
 	 */
 
 	@Autowired
-	HttpSession session;
-
-	@Autowired
 	UserIpRepository userIpRepo;
 
 	@Autowired
@@ -130,6 +138,9 @@ public class EXuserController {
 
 	@Autowired
 	HttpServletRequest request;
+
+	@Autowired
+	HttpServletResponse response;
 
 	EXDateUtil dtUtil = new EXDateUtil();
 
@@ -205,6 +216,12 @@ public class EXuserController {
 	@Autowired
 	CasinoBetLoackRepository casinoBetLockRepo;
 
+	@Autowired
+	JwtTokenUtil jwtTokenUtil;
+
+	@Autowired
+	JwtTokenMongoRepository jwtTokenMongoRepository;
+
 	
 	
 	
@@ -215,8 +232,7 @@ public class EXuserController {
 		log.info("inside masterSignup");
 		log.info(EXConstants.LOG_REQUEST + " - " + requestData);
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			if (usersession.getTransactionPasswordAllowed() ? requestData.getParentPassword().equals(usersession.getTransactionPassword()) 
 					: requestData.getParentPassword().toLowerCase()
@@ -244,7 +260,7 @@ public class EXuserController {
 		log.info("inside userList");
 		DecimalFormat df = new DecimalFormat("#0.00");
 		ArrayList<EXUser> list = new ArrayList<EXUser>();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		ArrayList<EXUser> master = new ArrayList<EXUser>();
 		ArrayList<EXUser> totalList = new ArrayList<EXUser>();
@@ -427,6 +443,16 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = "/user/{usertype}", method = RequestMethod.GET)
+	public ResponseEntity<Object> userListWithoutParent(@PathVariable("usertype") Integer usertype,
+			@RequestParam Boolean active, @RequestParam String type, @RequestParam Boolean isaccountclosed) {
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+		if (usersession == null) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+		return userList(usersession.getId().toString(), usertype, active, type, isaccountclosed);
+	}
+
 //	@Transactional
 	@PutMapping(RouteConstants.ACCOUNT_LOCK + "/{id}")
 	public ResponseEntity<Object> accountLock(@PathVariable("id") Integer id) {
@@ -439,10 +465,9 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -544,10 +569,9 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -641,8 +665,7 @@ public class EXuserController {
 	public ResponseEntity<Object> chipCredit(@RequestBody HashMap<String, String> requestData) {
 		log.info("inside chipCredit");
 		log.info(EXConstants.LOG_REQUEST + " " + requestData);
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 
 		if (usersession != null) {
@@ -721,8 +744,7 @@ public class EXuserController {
 	public ResponseEntity<Object> chipWithdraw(@RequestBody HashMap<String, String> requestData) {
 		log.info("inside chipWithdraw");
 		log.info(EXConstants.LOG_REQUEST + " " + requestData);
-		HttpSession session = request.getSession(true);
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 
 		
@@ -793,8 +815,7 @@ public class EXuserController {
 	/*
 	 * @RequestMapping(value = "/editOneClickBet", method = RequestMethod.POST)
 	 * public ResponseEntity<Object> editOneClickBet(@RequestBody OneClickBetting
-	 * oneClickBetting) { HttpSession session = request.getSession(true); EXUser
-	 * user = (EXUser) session.getAttribute("user"); EXUser userbean = new EXUser();
+	 * user = com.exchange.security.AuthContext.getCurrentUser(); EXUser userbean = new EXUser();
 	 * ResponseBean rbean = new ResponseBean();
 	 * 
 	 * if (user != null) {
@@ -819,21 +840,18 @@ public class EXuserController {
 		log.info("inside checkUserLogin");
 		log.info(EXConstants.LOG_REQUEST + " " + req);
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
+		String authSessionId = (String) request.getAttribute("authSessionId");
 		ModelAndView model = new ModelAndView();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
 		SimpleDateFormat dateFormater = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
-		if (user != null) {
-
-			EXUserLogin userip = userLoginRepo.findByUseridAndSessionid(user.getUserid(), session.getId());
-			if (userip == null) {
-				session.removeAttribute("user");
-
+		if (user != null && authSessionId != null && !authSessionId.isBlank()) {
+			EXUserLogin userip = userLoginRepo.findByUseridAndSessionid(user.getUserid(), authSessionId);
+			if (userip != null) {
+				return new ResponseEntity<Object>(HttpStatus.OK);
 			}
-
 		}
 
 		rbean.setMessage("Please Login to Continue!");
@@ -850,8 +868,7 @@ public class EXuserController {
 		log.info("inside getUserAccDetails");
 		EXUser parentbean;
 		EXUser childbean;
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0.00");
 
 		if (usersession != null) {
@@ -908,8 +925,7 @@ public class EXuserController {
 		log.info("inside getUserAccDetails");
 		EXUser parentbean;
 		EXUser childbean;
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0.00");
 
 		if (usersession != null) {
@@ -964,12 +980,10 @@ public class EXuserController {
 	 * = RequestMethod.GET) public ResponseEntity<Object>
 	 * getUserAccDetails(@PathVariable("childId") String
 	 * childId,@PathVariable("parentId") String parentId) { EXUser parentbean;
-	 * EXUser childbean; HttpSession session = request.getSession(true); EXUser
-	 * usersession = (EXUser) session.getAttribute("user"); DecimalFormat df = new
+	 * usersession = com.exchange.security.AuthContext.getCurrentUser(); DecimalFormat df = new
 	 * DecimalFormat("#0.00");
 	 * 
 	 * if (usersession != null) { parentbean =
-	 * userRepo.findByUserid(usersession.getUserid()); childbean =
 	 * userRepo.findByUserid(childId); if(parentbean.getUsertype() ==3){
 	 * parentbean.setAvailableBalanceWithPnl(parentbean.getAvailableBalance().
 	 * doubleValue());
@@ -1014,8 +1028,7 @@ public class EXuserController {
 		BigDecimal bg1;
 		ResponseBean rbean = new ResponseBean();
 		EXUser userbean = null;
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
@@ -1075,8 +1088,7 @@ public class EXuserController {
 	@RequestMapping(value = "/getLoginTime", method = RequestMethod.GET)
 	public ResponseEntity<Object> getLoginTime() {
 		log.info("inside getLoginTime");
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		Calendar calendar = new GregorianCalendar();
 		if (usersession != null) {
 			UserIp user = userIpRepo.findByuserid(usersession.getId().toString().toString());
@@ -1096,8 +1108,7 @@ public class EXuserController {
 		ResponseBean responseBean = new ResponseBean();
 		EXUser user = null;
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			user = userRepo.findByid(Integer.parseInt(userid));
@@ -1115,9 +1126,6 @@ public class EXuserController {
 	/*
 	 * @RequestMapping(value = "/updatePartnership", method = RequestMethod.POST)
 	 * public ResponseEntity<Object> updatePartnership(@RequestBody
-	 * LinkedHashMap<String, String> partnership) { HttpSession session =
-	 * request.getSession(true); EXUser usersession = (EXUser)
-	 * session.getAttribute("user"); ResponseBean rbean = new ResponseBean(); Double
 	 * adminPartnership = Double.valueOf(partnership.get("adminPartnership"));
 	 * Double masterPartnership =
 	 * Double.valueOf(partnership.get("masterPartnership")); //Integer total =
@@ -1742,8 +1750,7 @@ public class EXuserController {
 	@RequestMapping(value = "/getInactiveUser", method = RequestMethod.GET)
 	public ResponseEntity<Object> getInactiveUser() throws JSONException {
 		log.info("inside getInactiveUser");
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<EXUser> inactiveUser = new ArrayList<>();
 		if (usersession != null) {
 			inactiveUser.addAll(userRepo.findByAppid(usersession.getAppid()));
@@ -1773,8 +1780,7 @@ public class EXuserController {
 	@RequestMapping(value = "/getUserList", method = RequestMethod.GET)
 	public ResponseEntity<Object> getUserList() throws JSONException {
 		log.info("inside getUserList");
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			JSONArray usersList = new JSONArray();
@@ -1851,33 +1857,16 @@ public class EXuserController {
 	@RequestMapping(value = "/checklogoutUser")
 	public ResponseEntity<Object> checklogoutUser() throws Exception {
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+		if (usersession == null) {
+			return new ResponseEntity<Object>(HttpStatus.OK);
+		}
 
-		Calendar calendar = new GregorianCalendar();
-		if (usersession != null) {
-			InetAddress localhost = InetAddress.getLocalHost();
-			NetworkInterface network = NetworkInterface.getByInetAddress(localhost);
-			StringBuilder sb = new StringBuilder();
-			if (null != network && null != network.getHardwareAddress()) {
-				byte[] mac = network.getHardwareAddress();
-				for (int i = 0; i < mac.length; i++) {
-					sb.append(String.format("%02X%s", mac[i], (i < mac.length - 1) ? "-" : ""));
-				}
-			}
-			EXUserLogin userip = null;
-			if (usersession.getUsertype() != 4) {
-				userip = userLoginRepo.findByUseridAndSessionidAndLoginIp(usersession.getUserid(), session.getId(),
-						sb.toString());
-
-			}
-			if (userip == null) {
-				session.removeAttribute("user");
+		if (usersession.getUsertype() != 4) {
+			List<EXUserLogin> activeLogin = userLoginRepo.findByUserid(usersession.getUserid());
+			if (activeLogin == null || activeLogin.isEmpty()) {
 				return new ResponseEntity<Object>(HttpStatus.OK);
 			}
-
-		} else {
-			return new ResponseEntity<Object>(HttpStatus.OK);
 		}
 
 		rbean.setMessage("Please Login to Continue!");
@@ -1900,8 +1889,8 @@ public class EXuserController {
 		EXUser user = userRepo.findByid(Integer.parseInt(id));
 		Date endDate;
 		int days = 0, hours = 0;
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+		String authSessionId = (String) request.getAttribute("authSessionId");
 
 		if (user != null) {
 			UserIp userip = userIpRepo.findByuserid(user.getId().toString());
@@ -1916,7 +1905,9 @@ public class EXuserController {
 				if (usersession.getUsertype() != 3) {
 					userip.setLogoutby("Admin");
 				} else {
-					session.removeAttribute("user");
+					if (authSessionId != null && !authSessionId.isBlank()) {
+						userLoginRepo.deleteByUseridAndSessionid(usersession.getUserid(), authSessionId);
+					}
 					userip.setLogoutby("Self");
 				}
 
@@ -1955,13 +1946,22 @@ public class EXuserController {
 		TimeZone timeZone = calendar.getTimeZone();
 		SimpleDateFormat dateFormater = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+		String authSessionId = (String) request.getAttribute("authSessionId");
 
 		if (usersession != null) {
-			session.removeAttribute("user");
-			session.invalidate();
-
+			if (authSessionId != null && !authSessionId.isBlank()) {
+				userLoginRepo.deleteByUseridAndSessionid(usersession.getUserid(), authSessionId);
+				jwtTokenMongoRepository.deleteBySessionId(authSessionId);
+			} else {
+				userLoginRepo.deleteByUserid(usersession.getUserid());
+				jwtTokenMongoRepository.deleteByUserid(usersession.getUserid());
+			}
+			clearAuthCookies(response);
+			rbean.setMessage("Logout Successfully!");
+			rbean.setType("success");
+			rbean.setTitle("Success");
+			return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 		}
 
 		rbean.setMessage("Please Login to Continue!");
@@ -1974,7 +1974,7 @@ public class EXuserController {
 	
 	@RequestMapping(value = "/logoutUserFromSecureAuthPage", method = RequestMethod.POST)
 	public ResponseEntity<Object> logoutUserFromSecureAuthPage() {
-		if (null == (EXUser) session.getAttribute("user")) {
+		if (null == com.exchange.security.AuthContext.getCurrentUser()) {
 //			logout("");
 			return new ResponseEntity<Object>("true", HttpStatus.OK);
 		}
@@ -2106,11 +2106,10 @@ public class EXuserController {
 	/*
 	 * @RequestMapping(value="/saveSubadminDetails",method=RequestMethod.POST)
 	 * public ResponseEntity<Object> saveSubadminDetails(@RequestBody EXUser
-	 * requestData){ HttpSession session = request.getSession(true); ResponseBean
 	 * rbean = new ResponseBean(); SimpleDateFormat dateFormater = new
 	 * SimpleDateFormat("yyyy-MM-dd HH:mm:ss"); Calendar calendar = new
 	 * GregorianCalendar(); TimeZone timeZone = calendar.getTimeZone(); EXUser
-	 * usersession =(EXUser) session.getAttribute("user"); if(usersession!=null) {
+	 * usersession =com.exchange.security.AuthContext.getCurrentUser(); if(usersession!=null) {
 	 * EXUser user = userRepo.findByUserid(requestData.getUserid()); appBean
 	 * appdetails = appBeanRepo.findByid(requestData.getAppid());
 	 * 
@@ -2132,10 +2131,8 @@ public class EXuserController {
 	 * chipdetail = new EXChipDetail(); EXChipDetail chipdetail2 = new
 	 * EXChipDetail();
 	 * chipdetail.setChips(Double.parseDouble(requestData.getPrimarybalance().
-	 * toString())); chipdetail.setUserid(usersession.getUserid());
 	 * chipdetail.setNarration("Credit limit changed for " +user.getUserid());
 	 * chipdetail.setCreatedOn(new Date());
-	 * chipdetail.setParentid(usersession.getId().toString().toString());
 	 * chipdetail.setType(EXConstants.CrdLimit);
 	 * chipdetail.setUserbalance(user.getSecondrybanlce());
 	 * chipdetail.setCrdr(true);
@@ -2144,7 +2141,6 @@ public class EXuserController {
 	 * chipdetail2.setChips(Double.parseDouble(requestData.getPrimarybalance().
 	 * toString())); chipdetail2.setUserid(user.getUserid());
 	 * chipdetail2.setNarration("Credit limit changed By "
-	 * +usersession.getUserid()); chipdetail2.setCreatedOn(new Date());
 	 * chipdetail2.setParentid(user.getParentid());
 	 * chipdetail2.setType(EXConstants.CrdLimit);
 	 * chipdetail2.setUserbalance(user.getSecondrybanlce());
@@ -2181,11 +2177,10 @@ public class EXuserController {
 	/*
 	 * @RequestMapping(value="/saveSpMasterDetails",method=RequestMethod.POST)
 	 * public ResponseEntity<Object> saveSpMasterDetails(@RequestBody EXUser
-	 * requestData){ HttpSession session = request.getSession(true); ResponseBean
 	 * rbean = new ResponseBean(); SimpleDateFormat dateFormater = new
 	 * SimpleDateFormat("yyyy-MM-dd HH:mm:ss"); Calendar calendar = new
 	 * GregorianCalendar(); TimeZone timeZone = calendar.getTimeZone(); EXUser
-	 * usersession =(EXUser) session.getAttribute("user"); DecimalFormat df = new
+	 * usersession =com.exchange.security.AuthContext.getCurrentUser(); DecimalFormat df = new
 	 * DecimalFormat("#0.00"); if(usersession!=null) { EXUser user =
 	 * userRepo.findByUserid(requestData.getUserid());
 	 * 
@@ -2210,10 +2205,8 @@ public class EXuserController {
 	 * chipdetail = new EXChipDetail(); EXChipDetail chipdetail2 = new
 	 * EXChipDetail();
 	 * chipdetail.setChips(Double.parseDouble(requestData.getPrimarybalance().
-	 * toString())); chipdetail.setUserid(usersession.getUserid());
 	 * chipdetail.setNarration("Credit limit changed for " +user.getUserid());
 	 * chipdetail.setCreatedOn(new Date());
-	 * chipdetail.setParentid(usersession.getId().toString().toString());
 	 * chipdetail.setType(EXConstants.CrdLimit);
 	 * chipdetail.setUserbalance(user.getSecondrybanlce());
 	 * chipdetail.setCrdr(true);
@@ -2222,7 +2215,6 @@ public class EXuserController {
 	 * chipdetail2.setChips(Double.parseDouble(requestData.getPrimarybalance().
 	 * toString())); chipdetail2.setUserid(user.getUserid());
 	 * chipdetail2.setNarration("Credit limit changed By "
-	 * +usersession.getUserid()); chipdetail2.setCreatedOn(new Date());
 	 * chipdetail2.setParentid(user.getParentid());
 	 * chipdetail2.setType(EXConstants.CrdLimit);
 	 * chipdetail2.setUserbalance(user.getSecondrybanlce());
@@ -2257,29 +2249,18 @@ public class EXuserController {
 	public ResponseEntity<Object> takeappcharge(@PathVariable("eventid") String eventid) {
 		log.info("inside takeappcharge");
 		log.info(EXConstants.LOG_REQUEST + " " + eventid);
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 
 		/*
 		 * if(usersession!=null) { AppCharge appcharge =
 		 * appchargeRepo.findByEventidAndUseridAndAppid(eventid,
-		 * usersession.getUserid(), usersession.getAppid()); if(appcharge ==null) {
 		 * AppCharge newappcharge = new AppCharge();
-		 * newappcharge.setUserid(usersession.getUserid());
 		 * newappcharge.setEventid(eventid);
-		 * newappcharge.setSubadminid(usersession.getSubadminid());
-		 * newappcharge.setAdminid(usersession.getAdminid());
-		 * newappcharge.setAppid(usersession.getAppid());
-		 * newappcharge.setAmount(usersession.getMobappcharge()); admin =
-		 * userRepo.findByid(usersession.getAdminid()); subadmin =
-		 * userRepo.findByid(usersession.getSubadminid());
 		 * 
 		 * if(admin!=null && subadmin!=null) {
 		 * subadmin.setSecondrybanlce(subadmin.getSecondrybanlce().subtract(BigDecimal.
-		 * valueOf(usersession.getMobappcharge())));
 		 * admin.setSecondrybanlce(admin.getSecondrybanlce().add(BigDecimal.valueOf(
-		 * usersession.getMobappcharge()))); UpdatedList.add(subadmin);
 		 * UpdatedList.add(admin); userRepo.saveAll(UpdatedList);
 		 * 
 		 * appchargeRepo.save(newappcharge); rbean.setMessage("Successfully Paid");
@@ -2301,14 +2282,8 @@ public class EXuserController {
 	/*
 	 * @RequestMapping(value="/setOddsRange/{oddsRange}",method=RequestMethod.POST)
 	 * public ResponseEntity<Object> setOddsRange(@PathVariable("oddsRange") String
-	 * range){ ResponseBean rbean = new ResponseBean(); HttpSession session =
-	 * request.getSession(); EXUser usersession = (EXUser)
-	 * session.getAttribute("user");
 	 * 
-	 * if(usersession!=null){ EXUser user = userRepo.findByid(usersession.getId());
 	 * if(user!=null){ user.setOddsRange(Double.parseDouble(range));
-	 * usersession.setOddsRange(Double.parseDouble(range));
-	 * session.removeAttribute("user"); session.setAttribute("user", usersession);
 	 * if(userRepo.save(user)!=null){
 	 * rbean.setMessage("Range Successfully Updated"); rbean.setType("success");
 	 * rbean.setTitle("success"); return new
@@ -2320,10 +2295,8 @@ public class EXuserController {
 	/*
 	 * @RequestMapping(value="/getOddsRange",method=RequestMethod.GET) public
 	 * ResponseEntity<Object> getOddsRange(){ ResponseBean rbean = new
-	 * ResponseBean(); HttpSession session = request.getSession(); EXUser
-	 * usersession = (EXUser) session.getAttribute("user");
+	 * usersession = com.exchange.security.AuthContext.getCurrentUser();
 	 * 
-	 * if(usersession!=null){ EXUser user = userRepo.findByid(usersession.getId());
 	 * if(user!=null){
 	 * 
 	 * return new ResponseEntity<Object>(user.getOddsRange(),HttpStatus.OK); } }
@@ -2334,8 +2307,7 @@ public class EXuserController {
 	@RequestMapping(value = "/getAppURLList", method = RequestMethod.GET)
 	public ResponseEntity<Object> getAppURLList() {
 		log.info("inside getAppURLList");
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<appBean> list = new ArrayList<>();
 		if (usersession != null) {
 			list = appBeanRepo.findByIsMultipleAndActive(true, true);
@@ -2363,8 +2335,7 @@ public class EXuserController {
 	public ResponseEntity<Object> getChild(@PathVariable("childtype") Integer childtype,
 			@PathVariable("downlinetype") String downlinetype) {
 		log.info("inside getChild");
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		ResponseBean responseBean = new ResponseBean();
 		ArrayList<EXUser> userlist = new ArrayList<EXUser>();
@@ -2399,8 +2370,7 @@ public class EXuserController {
 		ResponseBean responseBean = new ResponseBean();
 		EXUser user = null;
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			user = userRepo.findByUserid(userid);
 
@@ -2429,8 +2399,7 @@ public class EXuserController {
 		ResponseBean responseBean = new ResponseBean();
 		EXUser user = null;
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			user = userRepo.findByUserid(userid);
 
@@ -2449,8 +2418,7 @@ public class EXuserController {
 	public ResponseEntity<Object> getMaxPartShip(@RequestBody LinkedHashMap<String, String> partnership) {
 		log.info("inside getMaxPartShip");
 		log.info(EXConstants.LOG_REQUEST + " " + partnership);
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		BigDecimal temp = new BigDecimal("0.0");
 		HashMap<String, String> hm = new HashMap<String, String>();
 		if (usersession != null) {
@@ -2547,8 +2515,7 @@ public class EXuserController {
 	public ResponseEntity<Object> minusPartnership(@RequestBody LinkedHashMap<String, String> partnership) {
 		log.info("inside minusPartnership");
 		log.info(EXConstants.LOG_REQUEST + " " + partnership);
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		BigDecimal masterPartnership = new BigDecimal(partnership.get("masterPartnership").toString());
 		BigDecimal adminPartnershiphidden = new BigDecimal(partnership.get("adminPartnershiphidden").toString());
 		BigDecimal masterPartnershiphidden = new BigDecimal(partnership.get("masterPartnershiphidden").toString());
@@ -2598,10 +2565,9 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -2639,9 +2605,8 @@ public class EXuserController {
 		}
 		
 //		ResponseBean rbean = new ResponseBean();
-//		HttpSession session = request.getSession(true);
 //
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		if (id != null) {
 //
 //			EXUser ubean = userRepo.findByid(Integer.parseInt(id));
@@ -2651,12 +2616,10 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findBySubadminid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						bean.setBetlock(true);
-//						/*if (Integer.parseInt(bean.getParentid()) != usersession.getId()) {
 //							bean.setBetlockbyParent(true);
 //
 //						}*/
 //						bean.setBetlockbyParent(true);
-//						bean.setBetlockBy(usersession.getId());
 //						/*rediesdao.deleteUserById(bean.getUserid());*/
 //					}
 //					userRepo.saveAll(userbeanlist);
@@ -2665,11 +2628,9 @@ public class EXuserController {
 //					for (EXUser bean : userbeanlist) {
 //						bean.setBetlock(true);
 //						
-//						/*if (Integer.parseInt(bean.getParentid()) != usersession.getId()) {
 //							bean.setBetlockbyParent(true);
 //						}*/
 //						bean.setBetlockbyParent(true);
-//						bean.setBetlockBy(usersession.getId());
 //						/*rediesdao.deleteUserById(bean.getUserid());*/
 //					}
 //					userRepo.saveAll(userbeanlist);
@@ -2677,11 +2638,9 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findByMasterid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						bean.setBetlock(true);
-//						/*if (Integer.parseInt(bean.getParentid()) != usersession.getId()) {
 //							bean.setBetlockbyParent(true);
 //						}*/
 //						bean.setBetlockbyParent(true);
-//						bean.setBetlockBy(usersession.getId());
 //						/*rediesdao.deleteUserById(bean.getUserid());*/
 //					}
 //					userRepo.saveAll(userbeanlist);
@@ -2689,18 +2648,15 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findByDealerid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						bean.setBetlock(true);
-//						/*if (Integer.parseInt(bean.getParentid()) != usersession.getId()) {
 //							bean.setBetlockbyParent(true);
 //						}*/
 //						bean.setBetlockbyParent(true);
-//						bean.setBetlockBy(usersession.getId());
 //						/*rediesdao.deleteUserById(bean.getUserid());*/
 //					}
 //					userRepo.saveAll(userbeanlist);
 //					
 //				} else if (ubean.getUsertype() == 3) {
 //					ubean.setBetlock(true);
-//					ubean.setBetlockBy(usersession.getId());
 //					ubean.setBetlockbyParent(true);
 //					userRepo.save(ubean);
 //					/*rediesdao.deleteUserById(ubean.getUserid());*/
@@ -2739,10 +2695,9 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -2781,8 +2736,7 @@ public class EXuserController {
 		
 //		ResponseBean rbean = new ResponseBean();
 //
-//		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		if (id != null) {
 //
 //			EXUser ubean = userRepo.findByid(Integer.parseInt(id));
@@ -2793,7 +2747,6 @@ public class EXuserController {
 //					for (EXUser bean : userbeanlist) {
 //						
 //						if(bean.getBetlock()) {
-//							if (bean.getBetlockBy().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setBetlockbyParent(false);
 //								bean.setBetlock(false);
@@ -2814,7 +2767,6 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findBySupermasterid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						if(bean.getBetlock()) {
-//							if (bean.getBetlockBy().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setBetlockbyParent(false);
 //								bean.setBetlock(false);
@@ -2835,7 +2787,6 @@ public class EXuserController {
 //					for (EXUser bean : userbeanlist) {
 //						
 //						if(bean.getBetlock()) {
-//							if (bean.getBetlockBy().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setBetlockbyParent(false);
 //								bean.setBetlock(false);
@@ -2855,7 +2806,6 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findByDealerid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						if(bean.getBetlock()) {
-//							if (bean.getBetlockBy().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setBetlockbyParent(false);
 //								bean.setBetlock(false);
@@ -2873,7 +2823,6 @@ public class EXuserController {
 //					}
 //				} else if (ubean.getUsertype() == 3) {
 //					if(ubean.getBetlock()) {
-//						if (ubean.getBetlockBy().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //							ubean.setBetlockbyParent(false);
 //							ubean.setBetlock(false);
@@ -2914,8 +2863,7 @@ public class EXuserController {
 	@RequestMapping(value = "/getParent/", method = RequestMethod.GET)
 	public ResponseEntity<Object> getParent() {
 		log.info("inside getParent");
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		ArrayList<EXUser> userlist = null;
 
@@ -2941,8 +2889,7 @@ public class EXuserController {
 		log.info("inside getPartnership");
 		log.info(EXConstants.LOG_REQUEST + " " + userid);
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		LinkedHashMap<String, Object> hm = new LinkedHashMap<String, Object>();
 		EXUser user = null;
@@ -3107,8 +3054,7 @@ public class EXuserController {
 		HashMap<String, Integer> hm = new HashMap<String, Integer>();
 
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			if (usersession != null) {
 				Integer admincount = userDao.countUserByCategory(5);
 				Integer subadmincount = userDao.countUserByCategory(0);
@@ -3135,20 +3081,16 @@ public class EXuserController {
 	 * @RequestMapping(value = "/setCashTransactionNew", method =
 	 * RequestMethod.POST) public ResponseEntity<Object>
 	 * setCashTransactionNew(@RequestBody ExCashTransation trnsaction) throws
-	 * ParseException { HttpSession session = request.getSession(true); EXUser
-	 * usersession = (EXUser) session.getAttribute("user"); DecimalFormat df = new
+	 * usersession = com.exchange.security.AuthContext.getCurrentUser(); DecimalFormat df = new
 	 * DecimalFormat("#0.00"); ResponseBean rbean = new ResponseBean();
-	 * if(trnsaction.getPassword().toLowerCase().equalsIgnoreCase(usersession.
 	 * getPassword().toLowerCase())){ EXUser user =
 	 * userRepo.findByUserid(trnsaction.getUserid()); if (usersession != null) {
 	 * if(trnsaction.getType().equalsIgnoreCase(EXConstants.Dena)){
-	 * nativeQueryDao.updateAvailableBalance(usersession.getId(),new
 	 * BigDecimal(-trnsaction.getAmount()));
 	 * nativeQueryDao.updateAvailableBalance(user.getId(),new
 	 * BigDecimal(trnsaction.getAmount()));
 	 * 
 	 * }else{ if(trnsaction.getMastetbalanceplus()){
-	 * nativeQueryDao.updateAvailableBalance(usersession.getId(),new
 	 * BigDecimal(trnsaction.getAmount()));
 	 * nativeQueryDao.updateAvailableBalance(user.getId(),new
 	 * BigDecimal(-trnsaction.getAmount())); }else{
@@ -3176,7 +3118,6 @@ public class EXuserController {
 	 * ledger.setMatchname("Amount Paid"); ledger.setMarkettype("Settlement");
 	 * ledger.setCollectionname(trnsaction.getPaymentmode());
 	 * ledger.setMatchid((int) (long) new Date().getTime()); ledger.setCreatedon(new
-	 * Date()); ledger.setParentid(usersession.getId());
 	 * ledger.setChildid(user.getId()); if(user.getUsertype() ==3){
 	 * ledger.setUplineamount(trnsaction.getAmount());
 	 * 
@@ -3207,7 +3148,6 @@ public class EXuserController {
 	 * ledger.setMarkettype("Settlement");
 	 * ledger.setCollectionname(trnsaction.getPaymentmode());
 	 * ledger.setMatchid((int) (long) new Date().getTime()); ledger.setCreatedon(new
-	 * Date()); ledger.setParentid(usersession.getId());
 	 * ledger.setChildid(user.getId()); if(user.getUsertype() ==3){
 	 * ledger.setUplineamount(trnsaction.getAmount());
 	 * 
@@ -3242,8 +3182,7 @@ public class EXuserController {
 			throws ParseException {
 			log.info("inside setCashTransactionNew");
 			log.info(EXConstants.LOG_REQUEST + " " + trnsaction);
-			HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			DecimalFormat df = new DecimalFormat("#0.00");
 			ResponseBean rbean = new ResponseBean();
 			HashMap<String, Object> hm = new HashMap<String, Object>();
@@ -3340,8 +3279,6 @@ public class EXuserController {
 	 * public ResponseEntity<Object> makeSettlement(@PathVariable("id") Integer id)
 	 * {
 	 * 
-	 * HttpSession session = request.getSession(true); EXUser usersession = (EXUser)
-	 * session.getAttribute("user"); EXUser user = userRepo.findByid(id);
 	 * 
 	 * ResponseBean rbean = new ResponseBean();
 	 * 
@@ -3373,7 +3310,6 @@ public class EXuserController {
 	 * new EXChipDetail();
 	 * 
 	 * 
-	 * chipdetail.setNarration("Settlement made  By "+usersession.getUserid());
 	 * chipdetail.setUserid(user.getUserid()); chipdetail.setCreatedOn(new Date());
 	 * chipdetail.setParentid(user.getParentid());
 	 * chipdetail.setType(EXConstants.Settlement);
@@ -3385,7 +3321,6 @@ public class EXuserController {
 	 * Double.valueOf(user.getThirdbalance().toString()));
 	 * 
 	 * }else{ chipdetail.setCrdr(true);
-	 * if(Double.valueOf(usersession.getSecondrybanlce().toString())>Double.valueOf(
 	 * user.getSecondrybanlce().toString())-
 	 * Double.valueOf(user.getThirdbalance().toString())){
 	 * chipdetail.setChips(Double.valueOf(user.getThirdbalance().toString())-
@@ -3395,8 +3330,6 @@ public class EXuserController {
 	 * rbean.setType("error"); rbean.setTitle("Oops..."); return new
 	 * ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST); } }
 	 * 
-	 * chipdetailparent.setNarration("Settlement made  By "+usersession.getUserid())
-	 * ; chipdetailparent.setUserid(usersession.getUserid());
 	 * chipdetailparent.setCreatedOn(new Date());
 	 * chipdetailparent.setParentid(user.getParentid());
 	 * chipdetailparent.setType(EXConstants.Settlement);
@@ -3497,8 +3430,7 @@ public class EXuserController {
 //
 //		
 //		ModelAndView model = new ModelAndView();
-//		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		EXUser user = null;
 //
 //		ResponseBean rbean = new ResponseBean();
@@ -3525,7 +3457,6 @@ public class EXuserController {
 //			EXUserLogin userlogin = null;
 //			if (usersession != null) {
 //
-//				if (usersession.getUsertype() == 4 || usersession.getUsertype() == 6) {
 //					userlogin = userLoginRepo.findByUserid(login.getUserid().toLowerCase());
 //
 //				} else {
@@ -3539,7 +3470,6 @@ public class EXuserController {
 //			URL url1 = new URL(url);
 //			domain = url1.getHost();
 //			if (usersession != null) {
-//				session.removeAttribute("user");
 //				usersession = null;
 //			}
 //
@@ -3651,7 +3581,6 @@ public class EXuserController {
 //						rbean.setTitle("Oops...");
 //
 //					} else {
-//						session.setAttribute("user", user);
 //						rbean.setMessage("user Verify Successfully");
 //						rbean.setType("success");
 //						rbean.setTitle("Success");
@@ -3687,24 +3616,18 @@ public class EXuserController {
 //							 
 //							 
 //							 if(obj.getInt("statusCode")==200) {
-//								 session.setAttribute("token", new JSONObject(obj.getString("data")).getString("token"));
 //							 }
 //							 
 //						} */
 //						
 //						userlogin = new EXUserLogin();
-//						userlogin.setSessionid(request.getSession().getId());
 //						userlogin.setUserid(user.getUserid());
 //						userlogin.setLogintime(new Date());
 //						userlogin.setLoginIp(sb.toString());
-//						session.setAttribute("sessionId", request.getSession().getId());
 //						if (user.getPasswordtype().equals("new"))
-//							session.setAttribute("user", user);
 //						else  {
 //							rbean.setMessage("oldpass");
-//							session.setAttribute("userIdFirstLoginpass", user.getUserid());
 //						}
-//					//	session.setAttribute("appName", appName());
 //						userLoginRepo.save(userlogin);
 //					}
 //
@@ -3744,8 +3667,7 @@ public class EXuserController {
 	public ResponseEntity<Object> headerData(@PathVariable("parentId") String parentId,
 			@PathVariable("Id") Integer Id) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 
 		if (usersession != null) {
@@ -3813,8 +3735,7 @@ public class EXuserController {
 	@PostMapping(RouteConstants.CHANGE_PASSWORD_BYPARENT)
 	public ResponseEntity<Object> changePassword(@RequestBody HashMap<String, String> resuestData) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 		String passwordMessage = UtilMethods.isPasswordValid(resuestData.get("newPassword"));
 		if (null != passwordMessage) {
@@ -3851,8 +3772,7 @@ public class EXuserController {
 	@PostMapping(RouteConstants.CHANGE_PASSWORD_SELF)
 	public ResponseEntity<Object> selfChangePassword(@RequestBody HashMap<String, String> resuestData) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 		String passwordMessage = UtilMethods.isPasswordValid(resuestData.get("newPassword"));
 		if (null != passwordMessage) {
@@ -3890,8 +3810,7 @@ public class EXuserController {
 	@Transactional
 	@RequestMapping(value = "/updateCredtRef", method = RequestMethod.POST, consumes = "application/json")
 	public ResponseEntity<Object> updateCredtRef(@RequestBody HashMap<String, String> requestData) {
-		HttpSession session = request.getSession(true);
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 
 		if (user != null) {
@@ -3934,8 +3853,7 @@ public class EXuserController {
 	@RequestMapping(value = "/checkUserId", method = RequestMethod.GET)
 	public ResponseEntity<Object> checkUserId(@RequestParam String userId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 
 		if (usersession != null) {
@@ -3959,8 +3877,7 @@ public class EXuserController {
 	@RequestMapping(value = "/userByUserLike", method = RequestMethod.GET)
 	public ResponseEntity<Object> userByUserLike(@RequestParam String term) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 		ArrayList<HashMap<String, String>> list = null;
 		if (usersession != null) {
@@ -3979,8 +3896,7 @@ public class EXuserController {
 	@RequestMapping(value = "/subAdminByUserLike", method = RequestMethod.GET)
 	public ResponseEntity<Object> subAdminByUserLike(@RequestParam String term) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 		ArrayList<HashMap<String, String>> list = null;
 		if (usersession != null && usersession.getUsertype() == 4 ) {
@@ -4006,8 +3922,7 @@ public class EXuserController {
 	public ResponseEntity<Object> addPowerUser(@RequestBody HashMap<String, String> requestData) {
 
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			if (requestData.get("userid") != null && requestData.get("password") != null) {
 				EXUser user = new EXUser();
@@ -4054,8 +3969,7 @@ public class EXuserController {
 	@RequestMapping(value = "/viewDetail", method = RequestMethod.GET)
 	public ResponseEntity<Object> viewDetail(@RequestParam String userId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 		HashMap<String, Object> hm = null;
 		if (usersession != null) {
@@ -4079,8 +3993,7 @@ public class EXuserController {
 	public ResponseEntity<Object> userByParentId(@PathVariable String parentId) {
 
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			ArrayList<EXUser> list = userRepo.findByparentid(parentId);
 			ArrayList<EXUser> newlist = new ArrayList<EXUser>();
@@ -4100,8 +4013,7 @@ public class EXuserController {
 	public ResponseEntity<Object> updateKhataBook(@PathVariable String childId, @PathVariable String amount) {
 
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			EXKhataBook khataBook = khataBookRepo.findByChildIdAndParentId(childId, usersession.getId().toString());
 			if (khataBook != null) {
@@ -4127,8 +4039,7 @@ public class EXuserController {
 	@RequestMapping(value = "viewKhataBook/{childId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> viewKhataBook(@PathVariable String childId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			EXKhataBook khataBook = khataBookRepo.findByChildIdAndParentId(childId, usersession.getId().toString());
 
@@ -4144,7 +4055,7 @@ public class EXuserController {
 			@PathVariable("usertype") Integer usertype, @RequestParam Boolean active, @RequestParam String type) {
 		DecimalFormat df = new DecimalFormat("#0.00");
 		ArrayList<EXUser> list = new ArrayList<EXUser>();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		ArrayList<EXUser> master = new ArrayList<EXUser>();
 		ArrayList<EXUser> totalList = new ArrayList<EXUser>();
@@ -4258,6 +4169,16 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = "/lenadena/{usertype}", method = RequestMethod.GET)
+	public ResponseEntity<Object> lenadenaWithoutParent(@PathVariable("usertype") Integer usertype,
+			@RequestParam Boolean active, @RequestParam String type) {
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+		if (usersession == null) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+		return lenadena(usersession.getId().toString(), usertype, active, type);
+	}
+
 	/*
 	 * @RequestMapping(value = "updateStake", method = RequestMethod.GET) public
 	 * ResponseEntity<Object> updateStake() {
@@ -4283,9 +4204,8 @@ public class EXuserController {
 		log.info("inside betLockByParent");
 		log.info(EXConstants.LOG_REQUEST + " " + id);
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
 
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (id != null) {
 
 			EXUser ubean = userRepo.findByid(Integer.parseInt(id));
@@ -4355,8 +4275,7 @@ public class EXuserController {
 		log.info(EXConstants.LOG_REQUEST + " " + id);
 		ResponseBean rbean = new ResponseBean();
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (id != null) {
 
 			EXUser ubean = userRepo.findByid(Integer.parseInt(id));
@@ -4488,9 +4407,8 @@ public class EXuserController {
 	@RequestMapping(value = "/userHerarchy/{id}", method = RequestMethod.GET, produces = "application/json")
 	public ResponseEntity<Object> getUserHierarchy(@PathVariable("id") String id) {
 
-		HttpSession session = request.getSession(true);
 
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		Map<String, Object> response = new HashMap<String, Object>();
 
 		try {
@@ -4550,7 +4468,7 @@ public class EXuserController {
 	@RequestMapping(value = "/powerUser", method = RequestMethod.GET)
 	public ResponseEntity<Object> powerUser() {
 		ArrayList<EXUser> list = new ArrayList<EXUser>();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 	
 		if (usersession != null) {
@@ -4571,7 +4489,7 @@ public class EXuserController {
 	
 	@RequestMapping(value = "/currentPartnership/{userId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> currentPartnership(@PathVariable String userId) {
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 	
 		if (usersession != null) {
@@ -4595,8 +4513,7 @@ public class EXuserController {
 	public ResponseEntity<Object> updatePartnerShip(@PathVariable String subadminId, @PathVariable BigDecimal partnership,@PathVariable String type,@PathVariable String deletePass) {
 
 		ResponseBean rbean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			
 			
@@ -4705,7 +4622,7 @@ public class EXuserController {
 		log.info("inside userList");
 		DecimalFormat df = new DecimalFormat("#0.00");
 		ArrayList<EXUser> list = new ArrayList<EXUser>();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		ArrayList<EXUser> master = new ArrayList<EXUser>();
 		ArrayList<EXUser> totalList = new ArrayList<EXUser>();
@@ -4833,14 +4750,23 @@ public class EXuserController {
 		return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
 
 	}
+
+	@RequestMapping(value = "/closedAccount/{usertype}", method = RequestMethod.GET)
+	public ResponseEntity<Object> closedAccountWithoutParent(@PathVariable("usertype") Integer usertype,
+			@RequestParam Boolean active, @RequestParam String type) {
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+		if (usersession == null) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+		return closedAccount(usersession.getId().toString(), usertype, active, type);
+	}
 	
 	@Transactional
 	@RequestMapping(value = "/changeCredtRef", method = RequestMethod.POST, consumes = "application/json")
 	public ResponseEntity<Object> changeCredtRef(@RequestBody HashMap<String, String> requestData) {
 		log.info("inside changeCredtRef");
 		log.info(EXConstants.LOG_REQUEST + " " + requestData);
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 
 		if (usersession != null) {
@@ -4922,10 +4848,9 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -4963,9 +4888,8 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-//		HttpSession session = request.getSession(true);
 //
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		if (id != null) {
 //
 //			EXUser ubean = userRepo.findByid(Integer.parseInt(id));
@@ -4975,7 +4899,6 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findBySubadminid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						bean.setIsaccountclosed(true);
-//						bean.setAccountclosedby(usersession.getId());
 //						bean.setAccountclosedbyParent(true);
 //					}
 //					userRepo.saveAll(userbeanlist);
@@ -4983,7 +4906,6 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findBySupermasterid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						bean.setIsaccountclosed(true);
-//						bean.setAccountclosedby(usersession.getId());
 //						bean.setAccountclosedbyParent(true);
 //						
 //					}
@@ -4992,7 +4914,6 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findByMasterid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						bean.setIsaccountclosed(true);
-//						bean.setAccountclosedby(usersession.getId());
 //						bean.setAccountclosedbyParent(true);
 //					}
 //					userRepo.saveAll(userbeanlist);
@@ -5000,13 +4921,11 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findByDealerid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						bean.setIsaccountclosed(true);
-//						bean.setAccountclosedby(usersession.getId());
 //						bean.setAccountclosedbyParent(true);
 //					}
 //					userRepo.saveAll(userbeanlist);
 //				} else if (ubean.getUsertype() == 3) {
 //					ubean.setIsaccountclosed(true);
-//					ubean.setAccountclosedby(usersession.getId());
 //					ubean.setAccountclosedbyParent(true);
 //					userRepo.save(ubean);
 //					
@@ -5044,10 +4963,9 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -5085,8 +5003,7 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-//		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		if (id != null) {
 //
 //			EXUser ubean = userRepo.findByid(Integer.parseInt(id));
@@ -5097,7 +5014,6 @@ public class EXuserController {
 //					for (EXUser bean : userbeanlist) {
 //						
 //						if(bean.getIsaccountclosed()) {
-//							if (bean.getAccountclosedby().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setIsaccountclosed(false);
 //								bean.setAccountclosedby(0);
@@ -5117,7 +5033,6 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findBySupermasterid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						if(bean.getIsaccountclosed()) {
-//							if (bean.getAccountclosedby().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setIsaccountclosed(false);
 //								bean.setAccountclosedby(0);
@@ -5137,7 +5052,6 @@ public class EXuserController {
 //					for (EXUser bean : userbeanlist) {
 //						
 //						if(bean.getIsaccountclosed()) {
-//							if (bean.getAccountclosedby().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setIsaccountclosed(false);
 //								bean.setAccountclosedby(0);
@@ -5156,7 +5070,6 @@ public class EXuserController {
 //					ArrayList<EXUser> userbeanlist = userRepo.findByDealerid(id.toString());
 //					for (EXUser bean : userbeanlist) {
 //						if(bean.getIsaccountclosed()) {
-//							if (bean.getAccountclosedby().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //
 //								bean.setIsaccountclosed(false);
 //								bean.setAccountclosedby(0);
@@ -5173,7 +5086,6 @@ public class EXuserController {
 //					}
 //				} else if (ubean.getUsertype() == 3) {
 //					if(ubean.getIsaccountclosed()) {
-//						if (ubean.getAccountclosedby().toString().equalsIgnoreCase(usersession.getId().toString())) {
 //							ubean.setIsaccountclosed(false);
 //							ubean.setAccountclosedby(0);
 //							ubean.setAccountclosedbyParent(false);
@@ -5214,8 +5126,7 @@ public class EXuserController {
 	public ResponseEntity<Object> findbetCountUser() {
 		ResponseBean responseBean = new ResponseBean();
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 	//	if (usersession != null) {
 			ArrayList<EXUser> user = userRepo.findByBetCount(true);
 
@@ -5283,9 +5194,7 @@ public class EXuserController {
 	public ModelAndView  listClietnLoginBannerPage(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
-//		session.removeAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		
 			model.setViewName("transactionPass");
 		
@@ -5299,9 +5208,7 @@ public class EXuserController {
 	public ModelAndView  secureOtpLogin(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
-//		session.removeAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		
 			model.setViewName("secureOtpLogin");
 		
@@ -5317,9 +5224,7 @@ public class EXuserController {
 	public ModelAndView  showSecureAuthPage(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
-//		session.removeAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		
 		if(user!=null && user.getUsertype() != 3) {
 //			model.setViewName("transactionPass");
@@ -5342,12 +5247,9 @@ public class EXuserController {
 	public ModelAndView  firstLoginPasswordChange(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
-//		session.removeAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		if(user!=null && user.getUsertype() != 3)
 		{
-			session.removeAttribute("user");
 //			model.addObject("bannerimg", adminService.getClinetBanner());
 			model.setViewName("first-login-passchange");
 		}
@@ -5363,15 +5265,15 @@ public class EXuserController {
 	@PostMapping(value="/update-first-login-pass")
 	public ResponseEntity<Object>  updateFirstLoginPassword(@Valid @RequestBody FirstLoginChangePassReqBody passReqBodu){  
 		
-		HttpSession session = request.getSession(true);
-		
 		String passwordMessage = UtilMethods.isPasswordValid(passReqBodu.getConfirmpasswrod());
 		if (null != passwordMessage) 
 			return new ResponseEntity<Object>(passwordMessage, HttpStatus.BAD_REQUEST);
-		String userId = session.getAttribute("userIdFirstLoginpass").toString();
+		EXUser currentUser = com.exchange.security.AuthContext.getCurrentUser();
+		if (currentUser == null) {
+			return new ResponseEntity<Object>("Unauthorized", HttpStatus.UNAUTHORIZED);
+		}
+		String userId = currentUser.getUserid();
 		EXUser user = userRepo.findByUserid(userId);
-		session.removeAttribute("user");
-		System.out.println(session.getAttribute("user"));
 		
 		if(user!=null && user.getUsertype() != 3)
 		{
@@ -5381,7 +5283,6 @@ public class EXuserController {
 			user.setPassword(passReqBodu.getConfirmpasswrod());
 			user.setPasswordtype("new");
 			if (null != userRepo.save(user)) {
-				session.removeAttribute("userIdFirstLoginpass");
 				return new ResponseEntity<Object>(null != user.getTransactionPasswordAllowed() && 
 						user.getTransactionPasswordAllowed() ? "" + user.getTransactionPassword() : "ok", HttpStatus.OK);
 			}
@@ -5391,15 +5292,98 @@ public class EXuserController {
 
 		return new ResponseEntity<Object>("Invalid User", HttpStatus.BAD_REQUEST);
 	}
+
+	private String sha256(String value) {
+		if (value == null) {
+			return null;
+		}
+		try {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
+			StringBuilder sb = new StringBuilder();
+			for (byte b : hash) {
+				sb.append(String.format("%02x", b));
+			}
+			return sb.toString();
+		} catch (NoSuchAlgorithmException ex) {
+			throw new IllegalStateException("SHA-256 not available", ex);
+		}
+	}
+
+	private String getClientFingerprint(HttpServletRequest request) {
+		String userAgent = request.getHeader("User-Agent");
+		if (userAgent == null) {
+			userAgent = "unknown";
+		}
+		return sha256(userAgent);
+	}
+
+	private String getCookieValue(HttpServletRequest request, String cookieName) {
+		Cookie[] cookies = request.getCookies();
+		if (cookies == null) {
+			return null;
+		}
+		for (Cookie cookie : cookies) {
+			if (cookieName.equals(cookie.getName())) {
+				return cookie.getValue();
+			}
+		}
+		return null;
+	}
+
+	private void addCookie(HttpServletResponse response, String name, String value, int maxAge, boolean httpOnly) {
+		Cookie cookie = new Cookie(name, value == null ? "" : value);
+		cookie.setPath("/");
+		cookie.setHttpOnly(httpOnly);
+		if (maxAge >= 0) {
+			cookie.setMaxAge(maxAge);
+		}
+		response.addCookie(cookie);
+	}
+
+	private void setAuthCookies(HttpServletResponse response, String accessToken, String refreshToken) {
+		addCookie(response, "jwtToken", accessToken, -1, true);
+		addCookie(response, "refreshToken", refreshToken, -1, true);
+	}
+
+	private void clearAuthCookies(HttpServletResponse response) {
+		addCookie(response, "jwtToken", "", 0, true);
+		addCookie(response, "refreshToken", "", 0, true);
+		addCookie(response, "csrfToken", "", 0, false);
+	}
+
+	private void persistRefreshToken(String userId, String sessionId, String refreshToken, String refreshTokenId,
+			HttpServletRequest request) {
+		JwtTokenMongo refresh = new JwtTokenMongo();
+		refresh.setUserid(userId);
+		refresh.setSessionId(sessionId);
+		refresh.setTokenId(refreshTokenId);
+		String refreshHash = sha256(refreshToken);
+		refresh.setToken(refreshTokenId + "-" + System.currentTimeMillis());
+		refresh.setTokenHash(refreshHash);
+		refresh.setUserAgentHash(getClientFingerprint(request));
+		Date now = new Date();
+		refresh.setCreatedAt(now);
+		refresh.setExpiresAt(new Date(now.getTime() + jwtTokenUtil.getRefreshTokenExpirationMs()));
+		refresh.setRevoked(false);
+		try {
+			jwtTokenMongoRepository.save(refresh);
+		} catch (DuplicateKeyException ex) {
+			if (jwtTokenMongoRepository.existsById(refreshTokenId)) {
+				return;
+			}
+			refresh.setToken(refreshTokenId + "-" + System.nanoTime() + "-" + UUID.randomUUID());
+			jwtTokenMongoRepository.save(refresh);
+		}
+	}
 	
 	//siddarth code
 
 @PostMapping(value = RouteConstants.LOGIN_ADMIN, consumes = "application/json")
-	public ResponseEntity<Object> loginadmin(@RequestBody EXUser login) {
+	public ResponseEntity<Object> loginadmin(@RequestBody LoginAdminRequest login) {
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXUser user = null;
 
 		
@@ -5447,7 +5431,6 @@ public class EXuserController {
 			URL url1 = new URL(url);
 			domain = url1.getHost();
 			if (usersession != null) {
-				session.removeAttribute("user");
 				usersession = null;
 			}
 
@@ -5478,10 +5461,12 @@ public class EXuserController {
 						login.getPassword().toLowerCase());
 
 				List<EXUserLogin> existingSession = userLoginRepo.findByUserid(login.getUserid());
-				if (existingSession != null) {
+				if (existingSession != null && user != null) {
 		            // Invalidate the existing session
-					if (user.getUsertype() != 4)
+					if (user.getUsertype() != 4) {
 						userLoginRepo.deleteByUserid(login.getUserid());
+						jwtTokenMongoRepository.deleteByUserid(login.getUserid());
+					}
 		        }
 				
 				if (user == null) {
@@ -5578,8 +5563,6 @@ public class EXuserController {
 								rbean.setMessage("authotprequired");
 								rbean.setType("success");//auth_app_otp
 								rbean.setTitle("Enter OTP from APP");
-								session.setAttribute("usreidtpo", user.getUserid());
-								session.setAttribute("usreidpaso", user.getPassword());
 								return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 							}  else if (!user.getOtp().equalsIgnoreCase(login.getOtp())) {
 								rbean.setMessage("Entered OTP is Invalid");
@@ -5597,7 +5580,6 @@ public class EXuserController {
 							    }
 							}
 						}
-						session.setAttribute("user", user);
 						rbean.setMessage("user Verify Successfully");
 						rbean.setType("success");
 						rbean.setTitle("Success");
@@ -5634,32 +5616,37 @@ public class EXuserController {
 						 * 
 						 * 
 						 * 
-						 * if(obj.getInt("statusCode")==200) { session.setAttribute("token", new
 						 * JSONObject(obj.getString("data")).getString("token")); }
 						 * 
 						 * }
 						 */
 
+						String loginSessionId = UUID.randomUUID().toString();
 						EXUserLogin userloginToSave = new EXUserLogin();
-						userloginToSave.setSessionid(request.getSession().getId());
+						userloginToSave.setSessionid(loginSessionId);
 						userloginToSave.setUserid(user.getUserid());
 						userloginToSave.setLogintime(new Date());
 						userloginToSave.setLoginIp(sb.toString());
-						session.setAttribute("sessionId", request.getSession().getId());
-						if (user.getPasswordtype().equals("new"))
+						if (!user.getPasswordtype().equals("new"))
 
-							session.setAttribute("user", user);
-
-						else  {
+						{
 
 							rbean.setMessage("oldpass");
 
-							session.setAttribute("userIdFirstLoginpass", user.getUserid());
-
 						}
 
-						// session.setAttribute("appName", appName());
 						userLoginRepo.save(userloginToSave);
+
+						if ("success".equalsIgnoreCase(rbean.getType())) {
+							String accessToken = jwtTokenUtil.generateAccessToken(user.getUserid(), loginSessionId);
+							String refreshTokenId = UUID.randomUUID().toString();
+							String refreshToken = jwtTokenUtil.generateRefreshToken(user.getUserid(), loginSessionId,
+									refreshTokenId);
+							persistRefreshToken(user.getUserid(), loginSessionId, refreshToken, refreshTokenId, request);
+							rbean.setToken(accessToken);
+							response.setHeader("X-Auth-Token", accessToken);
+							setAuthCookies(response, accessToken, refreshToken);
+						}
 					}
 
 				}
@@ -5677,8 +5664,7 @@ public class EXuserController {
 	public ResponseEntity<Object> GetAuthAppStatus() {
 		ResponseAuthApp rbean = new ResponseAuthApp();
 
-		HttpSession session = request.getSession(true);
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 
 		HashMap<String, Object> data = new HashMap<>();
 
@@ -5692,12 +5678,156 @@ public class EXuserController {
 		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 	}
 
+	@GetMapping("/auth/me")
+	public ResponseEntity<Object> jwtAuthCheck() {
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
+		if (user == null) {
+			ResponseBean rbean = new ResponseBean();
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Missing or invalid JWT token");
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		Map<String, Object> data = new HashMap<>();
+		data.put("userid", user.getUserid());
+		data.put("usertype", user.getUsertype());
+		data.put("username", user.getUsername());
+
+		Map<String, Object> response = new HashMap<>();
+		response.put("status", true);
+		response.put("message", "JWT authentication working");
+		response.put("data", data);
+		return new ResponseEntity<Object>(response, HttpStatus.OK);
+	}
+
+	@PostMapping("/auth/refresh")
+	public ResponseEntity<Object> refreshAuthToken(
+			@RequestHeader(value = "X-Refresh-Token", required = false) String refreshHeaderToken) {
+		ResponseBean rbean = new ResponseBean();
+		String refreshToken = refreshHeaderToken;
+		if (refreshToken == null || refreshToken.isBlank()) {
+			refreshToken = getCookieValue(request, "refreshToken");
+		}
+
+		// DEBUG: log cookie names received
+		Cookie[] debugCookies = request.getCookies();
+		if (debugCookies != null) {
+			StringBuilder cookieNames = new StringBuilder();
+			for (Cookie c : debugCookies) {
+				cookieNames.append(c.getName()).append(" ");
+			}
+			log.info("[auth/refresh] Cookies received: {}", cookieNames.toString().trim());
+		} else {
+			log.info("[auth/refresh] No cookies received in request");
+		}
+		log.info("[auth/refresh] refreshToken from header: {}, from cookie: {}",
+				refreshHeaderToken != null ? "present" : "null",
+				refreshToken != null ? "present(len=" + refreshToken.length() + ")" : "null");
+
+		if (refreshToken == null || refreshToken.isBlank() || !jwtTokenUtil.validateRefreshToken(refreshToken)) {
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Missing or invalid refresh token");
+			clearAuthCookies(response);
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		String userId = jwtTokenUtil.getUserIdFromToken(refreshToken);
+		String refreshTokenId = jwtTokenUtil.getTokenIdFromToken(refreshToken);
+		String sessionId = jwtTokenUtil.getSessionIdFromToken(refreshToken);
+
+		JwtTokenMongo stored = jwtTokenMongoRepository.findById(refreshTokenId).orElse(null);
+		if (stored == null && refreshTokenId != null && !refreshTokenId.isBlank()) {
+			// Backward compatibility for documents saved before proper Mongo @Id mapping.
+			stored = jwtTokenMongoRepository.findByTokenId(refreshTokenId);
+		}
+		if (stored == null) {
+			log.info("[auth/refresh] No DB record for refreshTokenId={}, userId={}, sessionId={}",
+					refreshTokenId, userId, sessionId);
+		}
+		if (stored == null || stored.getExpiresAt() == null || stored.getExpiresAt().before(new Date())) {
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Refresh session expired");
+			clearAuthCookies(response);
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		String incomingHash = sha256(refreshToken);
+		if (!incomingHash.equals(stored.getTokenHash())) {
+			jwtTokenMongoRepository.deleteByUserid(stored.getUserid());
+			userLoginRepo.deleteByUserid(stored.getUserid());
+			clearAuthCookies(response);
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Token tampering detected");
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		if (stored.isRevoked()) {
+			jwtTokenMongoRepository.deleteByUserid(stored.getUserid());
+			userLoginRepo.deleteByUserid(stored.getUserid());
+			clearAuthCookies(response);
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Refresh token reuse detected. Please login again.");
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		String fingerprintHash = getClientFingerprint(request);
+		if (stored.getUserAgentHash() != null && !stored.getUserAgentHash().equals(fingerprintHash)) {
+			jwtTokenMongoRepository.deleteByUserid(stored.getUserid());
+			userLoginRepo.deleteByUserid(stored.getUserid());
+			clearAuthCookies(response);
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Device mismatch detected. Please login again.");
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		if (sessionId == null || sessionId.isBlank() || !sessionId.equals(stored.getSessionId())) {
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Invalid refresh session");
+			clearAuthCookies(response);
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		EXUserLogin activeLogin = userLoginRepo.findByUseridAndSessionid(userId, sessionId);
+		if (activeLogin == null) {
+			rbean.setType("error");
+			rbean.setTitle("Unauthorized");
+			rbean.setMessage("Login session revoked");
+			jwtTokenMongoRepository.deleteBySessionId(sessionId);
+			clearAuthCookies(response);
+			return new ResponseEntity<Object>(rbean, HttpStatus.UNAUTHORIZED);
+		}
+
+		String newRefreshTokenId = UUID.randomUUID().toString();
+		String newRefreshToken = jwtTokenUtil.generateRefreshToken(userId, sessionId, newRefreshTokenId);
+		String newAccessToken = jwtTokenUtil.generateAccessToken(userId, sessionId);
+
+		stored.setRevoked(true);
+		stored.setReplacedByTokenId(newRefreshTokenId);
+		jwtTokenMongoRepository.save(stored);
+		persistRefreshToken(userId, sessionId, newRefreshToken, newRefreshTokenId, request);
+
+		setAuthCookies(response, newAccessToken, newRefreshToken);
+		response.setHeader("X-Auth-Token", newAccessToken);
+
+		rbean.setType("success");
+		rbean.setTitle("Success");
+		rbean.setMessage("Token refreshed successfully");
+		rbean.setToken(newAccessToken);
+		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
+	}
+
 	@PostMapping("/getOtpToEnableAuthApp")
 	public ResponseEntity<Object> GetOTPToEnableAuthApp() {
 		ResponseAuthApp rbean = new ResponseAuthApp();
 
-		HttpSession session = request.getSession(true);
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 
 		HashMap<String, Object> data = new HashMap<>();
 
@@ -5748,8 +5878,7 @@ public class EXuserController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 		}
 		
-		HttpSession session = request.getSession(true);
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 
 		HashMap<String, Object> data = new HashMap<>();
 

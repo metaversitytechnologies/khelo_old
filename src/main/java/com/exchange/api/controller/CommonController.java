@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,8 +39,7 @@ public class CommonController {
 	@PostMapping(value = RouteConstants.WINNER_PNL_FOR_ADMINS)
 	public ResponseEntity<Object> getActiveDiamondCasinoList(@RequestBody @Valid WinnerPnlRequestModel winnerRequset) {
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		Map<String, Double> resultMap = new HashMap<>();
 		WinnerPnlResponseModel response = new WinnerPnlResponseModel();
 		if(usersession!=null) {

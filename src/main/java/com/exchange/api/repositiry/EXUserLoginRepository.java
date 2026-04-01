@@ -18,6 +18,10 @@ public interface EXUserLoginRepository  extends JpaRepository<EXUserLogin,Intege
 	public long deleteByUserid(String id);
 	
 	public EXUserLogin findByUseridAndSessionid(String userid,String sessionid);
+
+	@Transactional
+	@Modifying
+	public long deleteByUseridAndSessionid(String userid,String sessionid);
 	
 	public List<EXUserLogin> findByUseridAndLoginIp(String userid,String ip);
 	

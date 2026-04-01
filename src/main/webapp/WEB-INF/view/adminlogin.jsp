@@ -202,6 +202,7 @@ $("#logo").html(appName);
 	   			url:'<s:url value="/api/logout?id="/>'+"${user.id}",
 	  			success: function(jsondata, textStatus, xhr) {
 	  				if(xhr.status == 200){
+      				try { localStorage.removeItem("jwtToken"); } catch (e) {}
 	  					$.removeCookie("pop");
 	  					location.replace("<s:url value="/login"/>")	  	
 	 	  				//$.removeCookie("pop");
@@ -224,6 +225,13 @@ function adminLogin(){
 	
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status == 200){
+        var headerToken = xhr.getResponseHeader("X-Auth-Token");
+        var bodyToken = jsondata.token;
+        if (headerToken || bodyToken) {
+          var effectiveToken = headerToken || bodyToken;
+          console.log("JWT Token:", effectiveToken);
+          try { localStorage.setItem("jwtToken", effectiveToken); } catch (e) {}
+        }
 				if(jsondata.type =="error"){
 					
 					showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -231,8 +239,16 @@ function adminLogin(){
 					if (jsondata.message == 'oldpass'){
 						location.replace("<s:url value="/api/firstloingpasschange"/>")
 					} else if (jsondata.message == 'authotprequired') {
+            try {
+              localStorage.setItem("pendingLoginUser", $("#userid").val());
+              localStorage.setItem("pendingLoginPass", $("#password").val());
+            } catch (e) {}
 						location.replace("<s:url value="/api/secureOtpLogin"/>")
 					} else {
+            try {
+              localStorage.removeItem("pendingLoginUser");
+              localStorage.removeItem("pendingLoginPass");
+            } catch (e) {}
 						location.replace("<s:url value="/adminlogin"/>")
 					}
 					

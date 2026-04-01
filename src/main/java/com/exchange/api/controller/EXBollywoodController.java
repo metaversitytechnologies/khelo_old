@@ -3,7 +3,6 @@ package com.exchange.api.controller;
 import java.util.LinkedHashMap;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,8 +33,7 @@ public class EXBollywoodController {
 	
 	@RequestMapping(value = "/VAAAData", method = RequestMethod.GET)
 	public ResponseEntity<Object> VAAAData() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -54,8 +52,7 @@ public class EXBollywoodController {
 	public ResponseEntity<Object> AAAData() throws Exception {
 	    
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String token =null;
 		String data =null;
 		JSONObject obj = new JSONObject();
@@ -81,8 +78,7 @@ public class EXBollywoodController {
 	
 	@RequestMapping(value = "/VBWTableData", method = RequestMethod.GET)
 	public ResponseEntity<Object> VBWTableData() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -101,8 +97,7 @@ public class EXBollywoodController {
 	public ResponseEntity<Object> BwtableData() throws Exception {
 	    
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String token =null;
 		String data =null;
 		JSONObject obj = new JSONObject();

@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,8 +45,7 @@ public class EXCasinoExposureContriller {
 	@RequestMapping(value="/getMyProfitT20/{marketid}",method=RequestMethod.GET)
 	public ResponseEntity<Object> getMyProfitT20(@PathVariable String marketid) throws ParseException{
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(usersession!=null) {
 
@@ -207,8 +205,7 @@ public class EXCasinoExposureContriller {
 	@RequestMapping(value="/getMyProfitLucky/{marketid}",method=RequestMethod.GET)
 	public ResponseEntity<Object> getMyProfitLucky7(@PathVariable String marketid) throws ParseException{
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(usersession!=null) {
 
@@ -446,8 +443,7 @@ public class EXCasinoExposureContriller {
 	@RequestMapping(value="/getMyProfitVDT20/{marketid}",method=RequestMethod.GET)
 	public ResponseEntity<Object> getMyProfitVDT20(@PathVariable String marketid) throws ParseException{
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(usersession!=null) {
 
@@ -609,8 +605,7 @@ public class EXCasinoExposureContriller {
 	@RequestMapping(value="/getMyProfitVDTL20/{marketid}",method=RequestMethod.GET)
 	public ResponseEntity<Object> getMyProfitVDTL20(@PathVariable String marketid) throws ParseException{
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(usersession!=null) {
 
@@ -1704,8 +1699,7 @@ public class EXCasinoExposureContriller {
 	@RequestMapping(value="/getMyProfitLuckyLive/{marketid}",method=RequestMethod.GET)
 	public ResponseEntity<Object> getMyProfitLuckyLive(@PathVariable String marketid) throws ParseException{
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(usersession!=null) {
 

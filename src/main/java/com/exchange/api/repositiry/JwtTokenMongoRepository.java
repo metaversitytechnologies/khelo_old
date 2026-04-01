@@ -10,12 +10,14 @@ import com.exchange.api.bean.JwtTokenMongo;
 @Repository
 public interface JwtTokenMongoRepository extends MongoRepository<JwtTokenMongo, String>{
 
-//	JwtTokenMongo
-	
-	public int removeByToken(String token);
-	
-	public int removeByUserid(String userid);
-	
-	public List<JwtTokenMongo> findByToken(String token);
+	JwtTokenMongo findByTokenId(String tokenId);
+
+	List<JwtTokenMongo> findByUserid(String userid);
+
+	List<JwtTokenMongo> findBySessionId(String sessionId);
+
+	long deleteByUserid(String userid);
+
+	long deleteBySessionId(String sessionId);
 
 }

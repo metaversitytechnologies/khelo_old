@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,8 +36,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/VDT20Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> VDT20Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		if(usersession!=null) {
 			RestTemplate restTemplate = new RestTemplate();
@@ -55,8 +53,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/DT20Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> DT20Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		LinkedHashMap<String, Object> result = new LinkedHashMap<>();
 		
@@ -74,8 +71,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/DTOneDayData", method = RequestMethod.GET)
 	public ResponseEntity<Object> DTOneDayData() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		LinkedHashMap<String, Object> result = new LinkedHashMap<>();
 		
@@ -95,8 +91,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/VDTL20Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> VDTL20Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		if(usersession!=null) {
 			RestTemplate restTemplate = new RestTemplate();
@@ -113,8 +108,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/resultDetailVDT20/{marketId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> resultDetailVteeePatti(@PathVariable String marketId) throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String data =null;
 		LinkedHashMap<String, String> result = new LinkedHashMap<>();
 		if(usersession!=null) {
@@ -131,8 +125,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/DTPoker20Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> DTPoker20Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		LinkedHashMap<String, Object> result = new LinkedHashMap<>();
 		
@@ -153,8 +146,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/DTPokerOnedayData", method = RequestMethod.GET)
 	public ResponseEntity<Object> DTPokerOnedayData() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		LinkedHashMap<String, Object> result = new LinkedHashMap<>();
 		
@@ -173,8 +165,7 @@ public class EXDTController {
 	
 	@RequestMapping(value = "/DTAb20Data", method = RequestMethod.GET)
 	public ResponseEntity<Object> DTAb20Data() throws Exception {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		LinkedHashMap<String, Object> result = new LinkedHashMap<>();
 		

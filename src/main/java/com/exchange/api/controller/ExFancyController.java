@@ -14,7 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.apache.http.client.HttpClient;
@@ -173,8 +172,7 @@ public class ExFancyController {
 	@RequestMapping(value = "/getFancy", method = RequestMethod.GET)
 	public ResponseEntity<Object> getFancy() {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<MatchFancy> list =fancyDAO.getFancy("");
 
 		ArrayList<MatchFancy> fancyMarket2List = new ArrayList<>();
@@ -224,8 +222,7 @@ public class ExFancyController {
 	public ResponseEntity<Object> getFancyResult(@PathVariable Integer startpage,@PathVariable Integer endpage ) {
 		ResponseBean responseBean = new ResponseBean();
 		ArrayList<ExFancyResult> list = new ArrayList<>();
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
         Pageable pageable = PageRequest.of(startpage, endpage, Sort.Direction.DESC, "createdon");
         
@@ -257,8 +254,7 @@ public class ExFancyController {
 	@RequestMapping(value = "/getFancyResultByMatch/{startpage}/{endpage}/{matchId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getFancyResult(@PathVariable Integer startpage,@PathVariable Integer endpage,@PathVariable Integer matchId ) {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 
        
         ArrayList<ExFancyResult> list  =  fancyresultRepository.findBymatchidOrderByIdDesc(matchId);
@@ -317,8 +313,7 @@ public class ExFancyController {
 
 
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		EXUser user = userRepo.findByUserid(usersession.getUserid());
 		if(usersession!=null){
 			responseBean = exfancyBetService.placeFancyBet(placebet, user);
@@ -340,8 +335,7 @@ public class ExFancyController {
 		UserLiability liability = new UserLiability();
 		DecimalFormat df = new DecimalFormat("#0.00");
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			placeBet = placebetrepository.findByid(id);
@@ -596,8 +590,7 @@ public class ExFancyController {
 		UserLiability liability = new UserLiability();
 		DecimalFormat df = new DecimalFormat("#0.00");
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			responseBean =exfancyBetService.rollBackFanyBet(id);
@@ -663,8 +656,7 @@ public class ExFancyController {
 	
 	/*@RequestMapping(value = "/getFancyBook", method = RequestMethod.GET)
 	public ResponseEntity<Object> getFancyBook(@RequestParam String fancyid) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		if(usersession!=null){
 			ArrayList<ExMatchOddsBet> fancyList = new ArrayList<>();
@@ -812,8 +804,7 @@ public class ExFancyController {
 	
 /*	@RequestMapping(value = "/getParentFancyBook", method = RequestMethod.GET)
 	public ResponseEntity<Object> getParentFancyBook(@RequestParam String fancyid,Integer back,Integer lay ) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#00");
 		if(usersession!=null){
 			ArrayList<ExMatchOddsBet> fancyList = new ArrayList<>();
@@ -942,8 +933,7 @@ public class ExFancyController {
 	public ResponseEntity<?> suspendFancy(@RequestParam String fancyid,@RequestParam Integer eventid ) throws Exception {
 
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
         MatchFancy fancybean = fancyRepository.findByFancyidAndEventid(fancyid, eventid);
      	if (usersession != null) {
      		if (null != fancybean) {
@@ -975,8 +965,7 @@ public class ExFancyController {
 	public ResponseEntity<?> suspendAllFancy(@RequestParam String fancyids) throws Exception {
 
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String fancys[] =fancyids.split(",");
 		if (usersession != null) {
 			try {
@@ -1054,8 +1043,7 @@ public class ExFancyController {
 
 
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		 MatchFancy fancybean = fancyRepository.findByFancyidAndEventid(fancyid,eventid);
          if (usersession != null) {
         	 
@@ -1078,8 +1066,7 @@ public class ExFancyController {
 	@RequestMapping(value = "/getSuspendedFancy", method = RequestMethod.GET)
 	public ResponseEntity<Object> getSuspendedFancy() {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 		
 		ArrayList<MatchFancy> list = fancyRepository.findByStatus(EXConstants.fancySuspend);
 		if (!list.isEmpty()) {
@@ -1105,8 +1092,7 @@ public class ExFancyController {
 	@RequestMapping(value = "/findByEventidAndStatus/{eventId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> findByEventidAndStatus(@PathVariable Integer eventId) {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession =(EXUser) session.getAttribute("user");
+		EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 		
 		ArrayList<MatchFancy> list = fancyRepository.findByEventidAndStatus(eventId,EXConstants.fancySuspend);
 		if (!list.isEmpty()) {
@@ -1170,8 +1156,7 @@ public class ExFancyController {
 		
 		DecimalFormat df = new DecimalFormat("#0.00");
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			if(deletePass.equalsIgnoreCase("rahulgandhi")) {
@@ -1196,8 +1181,7 @@ public class ExFancyController {
 		
 		DecimalFormat df = new DecimalFormat("#0.00");
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			
@@ -1211,8 +1195,7 @@ public class ExFancyController {
 	public ResponseEntity<Object> getFancyBetBySeries(@RequestParam String fancyid,@RequestParam Integer start,@RequestParam Integer end) {
 
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			ArrayList<ExMatchOddsBet> betlist =  betlistDao.getfancybetBySeries(fancyid, start, end,false);
@@ -1501,8 +1484,7 @@ public class ExFancyController {
 	}
 	
 	public Double getFancyBookLowestValue(String fancyid,String userid,Integer matchId) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		if(usersession!=null){
 			ArrayList<ExMatchOddsBet> fancyList = new ArrayList<>();
@@ -1604,8 +1586,7 @@ public class ExFancyController {
 	
 	@RequestMapping(value = "/getFancyLib", method = RequestMethod.GET)
 	public Double getFancyLib(@RequestParam String fancyid,@RequestParam String userid,Integer matchId) {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		
 			ArrayList<ExMatchOddsBet> fancyList = new ArrayList<>();
@@ -1745,8 +1726,7 @@ public class ExFancyController {
 	
 	@RequestMapping(value = "/getFancyBook", method = RequestMethod.GET)
 	public ResponseEntity<Object> getFancyBook(@RequestParam String fancyid,String back,String lay,Integer matchId) throws JSONException {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		ArrayList<Integer> sortedlist = new ArrayList<>(); 
 		ArrayList<ExFancyBook> fancyBook = new ArrayList<>();
@@ -1883,8 +1863,7 @@ public class ExFancyController {
 	
 	@RequestMapping(value = "/getParentFancyBook", method = RequestMethod.GET)
 	public ResponseEntity<Object> getParentFancyBook(@RequestParam String fancyid,String back,String lay,Integer matchId) throws JSONException {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		ArrayList<Integer> sortedlist = new ArrayList<>(); 
 		ArrayList<ExFancyBook> fancyBook = new ArrayList<>();
@@ -2050,8 +2029,7 @@ public class ExFancyController {
 	
 	@RequestMapping(value = "/getParentFancyBookNew", method = RequestMethod.GET)
 	public ResponseEntity<Object> getParentFancyBookNew(@RequestParam String fancyid,String back,String lay,Integer matchId) throws JSONException {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		ArrayList<Integer> sortedlist = new ArrayList<>(); 
 		ArrayList<ExFancyBook> fancyBook = new ArrayList<>();
@@ -2249,8 +2227,7 @@ public class ExFancyController {
 	
 	@RequestMapping(value = "/getParentFancyLiblity", method = RequestMethod.GET)
 	public ResponseEntity<Object> getParentFancyLiblity(@RequestParam String fancyid,String back,String lay,Integer matchId) throws JSONException {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		ArrayList<Integer> sortedlist = new ArrayList<>(); 
 		ArrayList<ExFancyBook> fancyBook = new ArrayList<>();
@@ -2416,8 +2393,7 @@ public class ExFancyController {
 	
 	@RequestMapping(value = "/getFancyExposure", method = RequestMethod.GET)
 	public ResponseEntity<Object> getFancyExposure(Integer matchId) throws JSONException {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		ArrayList<Integer> sortedlist = new ArrayList<>(); 
 		
@@ -2619,8 +2595,7 @@ public class ExFancyController {
 		ResponseBean responseBean = new ResponseBean();
 		
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			MatchFancy mf = fancyRepository.findByFancyid(fancyId);
@@ -2640,8 +2615,7 @@ public class ExFancyController {
 
 		
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<EXFancyRollBackDetail> fancy = new ArrayList<EXFancyRollBackDetail>();
 		if (usersession != null) {
               fancy = fancyRollbackDetailRepo.findByfancyId(fancyId);

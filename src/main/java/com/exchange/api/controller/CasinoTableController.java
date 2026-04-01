@@ -3,7 +3,6 @@ package com.exchange.api.controller;
 import java.util.ArrayList;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,8 +30,7 @@ public class CasinoTableController {
 	@RequestMapping(value = "/getActiveDiamondCasinoList", method = RequestMethod.GET)
 	public ResponseEntity<Object> getActiveDiamondCasinoList() {
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if(usersession!=null) {
 			ArrayList<CasinoTable> list = casinoTableRepository.findByIsActiveAndIsLive(true, true);
 			
@@ -57,8 +55,7 @@ public class CasinoTableController {
 	@RequestMapping(value = "/getActiveVirtualCasinoList", method = RequestMethod.GET)
 	public ResponseEntity<Object> getActiveVirtualCasinoList() {
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if(usersession!=null) {
 			ArrayList<CasinoTable> list = casinoTableRepository.findByIsActiveAndIsLive(true, false);
 			

@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
@@ -46,8 +45,7 @@ public class DemoUserController {
 		ObjectCommonResponseModel responseModel = new ObjectCommonResponseModel();
 		log.info("inside demo user signup");
 		
-		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		if (usersession != null) {
 //			rbean.setMessage("User Already Login");
 //			rbean.setType("error");

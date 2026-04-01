@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.TimeZone;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -78,8 +77,7 @@ public class LeftUserMenuController {
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session .getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		SimpleDateFormat dateFormater = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 		Message bean = null;
 		try{
@@ -119,8 +117,7 @@ public class LeftUserMenuController {
 	
 	@RequestMapping(value = "/getMessage",method = RequestMethod.GET)
 	public ResponseEntity<Object> getMessage(@RequestParam String msgtype){
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		Message bean = null;
 		if(usersession!=null){
 			if(msgtype.equalsIgnoreCase("O")){
@@ -159,8 +156,7 @@ public class LeftUserMenuController {
 	@RequestMapping(value = "/setMatchMessage",method = RequestMethod.POST)
 	public ResponseEntity<Object> setMatchMessage(@RequestBody EXMatchMessage message){
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session .getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		try{
 			if(usersession!=null){
 				if(message.getMatchid()!=-1 && message.getMessage() !=null){

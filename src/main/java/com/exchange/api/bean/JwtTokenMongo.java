@@ -2,7 +2,7 @@ package com.exchange.api.bean;
 
 import java.util.Date;
 
-import javax.persistence.Id;
+import org.springframework.data.annotation.Id;
 
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -14,10 +14,17 @@ import lombok.Data;
 public class JwtTokenMongo {
 
 	private String userid;
-	
+	private String sessionId;
+	private String token;
+
 	@Id
 	@Indexed(unique=true)
-	private String token;
-	
-	private Date loginDate;
+	private String tokenId;
+
+	private String tokenHash;
+	private String userAgentHash;
+	private Date createdAt;
+	private Date expiresAt;
+	private boolean revoked;
+	private String replacedByTokenId;
 }

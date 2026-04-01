@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,9 +40,7 @@ public class EXCashinoFavourController {
 
 	@RequestMapping(value = "/cashinoFavour", method = RequestMethod.POST, consumes = "application/json", produces = "application/json")
 	public ResponseEntity<Object> cashinoFavour(@RequestBody CashinoFavour request) {
-		HttpSession session = httpServletRequest.getSession(true);
-		
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		Map<String, Object> response = new HashMap<String, Object>();
 
 		Integer cashinoFavourStatus = 0;

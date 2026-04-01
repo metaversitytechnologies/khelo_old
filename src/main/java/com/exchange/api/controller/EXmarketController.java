@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.TimeZone;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.apache.log4j.Logger;
@@ -458,8 +457,7 @@ public class EXmarketController {
 	// @CacheEvict(value = "leftMenuData", allEntries = true)
 	public ResponseEntity<Object> addEvent(@Valid @RequestBody Event event) throws ParseException {
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 
 		EXDateUtil dtUtil = new EXDateUtil();
@@ -765,8 +763,7 @@ public class EXmarketController {
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
 		TimeZone timeZone = calendar.getTimeZone();
-		HttpSession session = request.getSession();
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (user != null) {
 			Market markett = eventMarketRepository.findBymarketid(market.getMarketid());
@@ -802,9 +799,6 @@ public class EXmarketController {
 											 * 
 											 * ResponseBean responseBean = new ResponseBean(); EXDateUtil dtUtil = new
 											 * EXDateUtil(); Calendar calendar = new GregorianCalendar(); TimeZone
-											 * timeZone = calendar.getTimeZone(); HttpSession session =
-											 * request.getSession(); EXUser user = (EXUser)
-											 * session.getAttribute("user"); SimpleDateFormat dateFormater = new
 											 * SimpleDateFormat("yyyy-MM-dd HH:mm:ss"); if(user!=null){
 											 * 
 											 * Market marketbean =
@@ -868,8 +862,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findEventByStatus", method = RequestMethod.GET)
 	public ResponseEntity<Object> findEventByStatus() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			ArrayList<Event> list = new ArrayList<>();
 			if (usersession.getUsertype() == 6) {
@@ -891,8 +884,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findMarketByStatus", method = RequestMethod.GET)
 	public ResponseEntity<Object> findMarketByStatus() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			ArrayList<Market> list = new ArrayList<>();
 			list = (ArrayList<Market>) eventMarketRepository.findByStatus(true);
@@ -924,14 +916,11 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findMarketByStatusAndSubadminid", method = RequestMethod.GET)
 	public ResponseEntity<Object> findMarketByStatusAndSubadminid() {/*
-																		 * HttpSession session = request.getSession();
 																		 * EXUser usersession = (EXUser)
-																		 * session.getAttribute("user");
 																		 * if(usersession!=null){ ArrayList<Market>
 																		 * mlist = (ArrayList<Market>)
 																		 * eventMarketRepository.findByStatus(true);
 																		 * if(mlist.size()>0) {
-																		 * if(usersession.getUsertype()==5){
 																		 * 
 																		 * for(int i=0; i<mlist.size(); i++){
 																		 * 
@@ -939,7 +928,6 @@ public class EXmarketController {
 																		 * exSubAdminMarketRepo.
 																		 * findByMarketidAndStatusAndSubadminid(mlist.
 																		 * get(i).getMarketid(),
-																		 * false,usersession.getId().toString());
 																		 * if(subadminmarket !=null){
 																		 * mlist.remove(mlist.get(i)); } } }
 																		 * 
@@ -966,15 +954,12 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findMarketByStatusAndSuperStockage", method = RequestMethod.GET)
 	public ResponseEntity<Object> findMarketByStatusAndSuperStockage() {/*
-																		 * HttpSession session = request.getSession();
 																		 * EXUser usersession = (EXUser)
-																		 * session.getAttribute("user");
 																		 * if(usersession!=null){ ArrayList<Market>
 																		 * mlist = (ArrayList<Market>)
 																		 * eventMarketRepository.findByStatus(true);
 																		 * if(mlist.size()>0) {
 																		 * 
-																		 * if(usersession.getUsertype()==0){
 																		 * 
 																		 * 
 																		 * for(int i=0; i<mlist.size(); i++){
@@ -983,7 +968,6 @@ public class EXmarketController {
 																		 * exSubAdminMarketRepo.
 																		 * findByMarketidAndStatusAndSubadminid(mlist.
 																		 * get(i).getMarketid(),
-																		 * false,usersession.getParentid());
 																		 * if(subadminmarket !=null){
 																		 * mlist.remove(mlist.get(i)); } }
 																		 * 
@@ -994,7 +978,6 @@ public class EXmarketController {
 																		 * exSuperStockageMarketRepo.
 																		 * findByMarketidAndStatusAndSupermasterid(mlist
 																		 * .get(i).getMarketid(),
-																		 * false,usersession.getId().toString());
 																		 * if(superstockagemarket !=null){
 																		 * mlist.remove(mlist.get(i)); } } }
 																		 * 
@@ -1019,15 +1002,12 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findMarketByStatusAndParentId", method = RequestMethod.GET)
 	public ResponseEntity<Object> findMarketByStatusAndParentId() {/*
-																	 * HttpSession session = request.getSession();
 																	 * EXUser usersession = (EXUser)
-																	 * session.getAttribute("user");
 																	 * if(usersession!=null){
 																	 * ArrayList<EXSubAdminMarket> list = new
 																	 * ArrayList<>(); list =
 																	 * (ArrayList<EXSubAdminMarket>)
 																	 * exSubAdminMarketRepo.findBysubadminidAndStatus(
-																	 * usersession.getParentid(),true);
 																	 * if(list.size()>0) { for(EXSubAdminMarket mar
 																	 * :list){
 																	 * 
@@ -1050,8 +1030,7 @@ public class EXmarketController {
 //	@CacheEvict(value = "leftMenuData", allEntries = true)
 	public ResponseEntity<Object> addSport(@Valid @RequestBody Sport sport) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
@@ -1104,8 +1083,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/checkIfSportAdded", method = RequestMethod.GET)
 	public ResponseEntity<Object> checkIfSportAdded() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		String id = "";
 		if (usersession != null) {
 			if (usersession.getParentid().equalsIgnoreCase("-1")) {
@@ -1127,8 +1105,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/activeSportByAdmin", method = RequestMethod.GET)
 	public ResponseEntity<Object> activeSportByAdmin() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			ArrayList<Sport> list = (ArrayList<Sport>) sportRepository.findBystatusAndAdminid(true,
 					usersession.getAdminid());
@@ -1180,8 +1157,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/updateLotusEvent", method = RequestMethod.PUT)
 	public ResponseEntity<Object> updateLotusEvent(@RequestParam String marketid, @RequestParam Integer eventid) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 
 		if (usersession != null) {
@@ -1230,8 +1206,7 @@ public class EXmarketController {
 	@RequestMapping(value = "getEventRates", method = RequestMethod.GET)
 	public ResponseEntity<Object> getEventRates(@RequestParam(name = "sportid", required = true) Integer sportid)
 			throws ParseException {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 
@@ -1251,8 +1226,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> getEventsName(@RequestParam(name = "sportid", required = true) Integer sportid,
 			@RequestParam(name = "matchName", required = true) String matchregex) {
 		ArrayList<Market> eventList = new ArrayList<>();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 
@@ -1285,8 +1259,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/saveLotusFancy", method = RequestMethod.POST)
 	public ResponseEntity<Object> saveLotusFancy(@RequestParam String id, @RequestParam Integer eventid,@RequestParam String fancyid, @RequestParam String skyfancyid,@RequestParam String mtype,@RequestParam String provider) {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			String marketname =null;
 			if(eventid  ==28127348) {
@@ -1318,9 +1291,7 @@ public class EXmarketController {
 	/*
 	 * @RequestMapping(value = "/getMatchFancy",method = RequestMethod.GET) public
 	 * ResponseEntity<Object> getMatchFancy(@RequestParam String eventid) throws
-	 * JSONException, IOException{ HttpSession session = request.getSession(true);
 	 * ResponseBean responseBean = new ResponseBean(); EXUser usersession =(EXUser)
-	 * session.getAttribute("user"); Market marketbean =
 	 * eventMarketRepository.findByStatusAndEventidAndMarketname(true,
 	 * Integer.parseInt(eventid), "Match Odds");
 	 * 
@@ -1409,7 +1380,6 @@ public class EXmarketController {
 	 * runnersjson.put("btype", "LINE"); runnersjson.put("eventTypeId", eventid);
 	 * runnersjson.put("inplay", true); UserLiability liab =
 	 * liabilityRepository.findByFancyidAndUseridAndMatchid(marketbean.getMarketid()
-	 * +"-"+obj.getString("id"), usersession.getUserid(),Integer.parseInt(eventid));
 	 * if(liab!=null){ runnersjson.put("netexpo", liab.getPnl1()); }
 	 * array2.put(runnersjson); }
 	 * 
@@ -1445,8 +1415,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/getActiveSportList", method = RequestMethod.GET)
 	public ResponseEntity<Object> getActiveSportList(@RequestParam(name = "status", required = true) Boolean status) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 
@@ -1613,8 +1582,7 @@ public class EXmarketController {
 	// "appid",required = true) Integer appid){
 	public ResponseEntity<Object> getActiveMarkerResultList(
 			@RequestParam(name = "status", required = true) Boolean status) {
-		//HttpSession session = request.getSession(true);
-		//EXUser usersession = (EXUser) session.getAttribute("user");
+		//EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<MarketResult> list = (ArrayList<MarketResult>) marketResultRepository.findTop1000ByStatusAndTypeOrderByIdDesc(status,"Result");
 		try {
 			if (list.size() > 0) {
@@ -1635,8 +1603,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/setMinMaxBet", method = RequestMethod.POST)
 	public ResponseEntity<Object> setMinMaxBet(@RequestBody EXMinMaxBet maxbet) {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			EXMinMaxBet minbet = maxbetRepo.findByTypeAndAppid(maxbet.getType(), usersession.getAppid());
 			if (minbet != null) {
@@ -1690,8 +1657,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/getMinMaxBet", method = RequestMethod.GET)
 	public ResponseEntity<Object> getMinMaxBet() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			ArrayList<EXMinMaxBet> bets = (ArrayList<EXMinMaxBet>) maxbetRepo.findByAppid(usersession.getAppid());
@@ -1716,8 +1682,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/getMatchBymarketname", method = RequestMethod.GET)
 	public ResponseEntity<Object> getMatchBymarketname(@RequestParam(name = "status", required = true) Boolean status,
 			@RequestParam(name = "sportid", required = true) Integer sportid) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 
 			ArrayList<Event> list = eventRepo.findByStatusAndSportid(status, sportid);
@@ -1737,8 +1702,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/getMatchBymarketnameforfancy", method = RequestMethod.GET)
 	public ResponseEntity<Object> getMatchBymarketnameforfancy(
 			@RequestParam(name = "status", required = true) Boolean status) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			ArrayList<Event> list = new ArrayList<>();
@@ -1766,8 +1730,7 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/findBySportid/{sportid}", method = RequestMethod.GET)
 	public ResponseEntity<Object> findBySportid(@PathVariable Integer sportid) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
  
 		if (usersession != null) {
 			ArrayList<Event> list = new ArrayList<>();
@@ -1795,8 +1758,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/getInPlay", method = RequestMethod.GET)
 	public ResponseEntity<String> getInPlay(@RequestParam Integer sportid) {
 		ArrayList<Market> eventList = new ArrayList<>();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 			eventList = marketDao.getinPlayMatches(sportid, "1");
@@ -1852,8 +1814,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/checkEventActive", method = RequestMethod.GET)
 	public ResponseEntity<Object> checkEventActive(@RequestParam Integer eventid) {
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			Event eventbean = eventRepo.findByeventid(eventid);
 
@@ -1877,8 +1838,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/getevent", method = RequestMethod.GET)
 	public ResponseEntity<Object> getevent(@RequestParam Integer eventid) {
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			Event eventbean = eventRepo.findByEventidAndStatus(eventid, true);
 			String event = "event id not found";
@@ -1902,8 +1862,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/getMatchesList/{sportId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> add(@PathVariable Integer sportId) {
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<Event> eventbean = null;
 		if (usersession != null) {
 
@@ -1928,9 +1887,8 @@ public class EXmarketController {
 	// @CacheEvict(value = "leftMenuData", allEntries = true)
 	public ResponseEntity<Object> addMarketByAdmin(@Valid @RequestBody Market market) {
 
-		HttpSession session = request.getSession(true);
 
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
@@ -2119,8 +2077,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findFancyByEventId", method = RequestMethod.GET)
 	public ResponseEntity<Object> findFancyByEventId(@RequestParam Integer eventid) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 
 			ArrayList<MatchFancy> mflist = matchFancyResult.findByEventidAndIsActive(eventid, true);
@@ -2139,8 +2096,6 @@ public class EXmarketController {
 	@RequestMapping(value = "/findFancyByStatusForSubAdmin", method = RequestMethod.GET)
 	public ResponseEntity<Object> findFancyByStatusForSubAdmin(
 			@RequestParam Integer eventid) {/*
-											 * HttpSession session = request.getSession(); EXUser usersession = (EXUser)
-											 * session.getAttribute("user"); if(usersession!=null){
 											 * ArrayList<MatchFancy> list = new ArrayList<>(); list =
 											 * (ArrayList<MatchFancy>) matchFancyResult.findByeventidAndActive(eventid,
 											 * 1);
@@ -2151,7 +2106,6 @@ public class EXmarketController {
 											 * 
 											 * EXSubAdminMatchFancy subadminFancy =
 											 * EXsubadminMatchFancyRepo.findByFancyidAndStopAndSubadminid(list.get(i).
-											 * getFancyid(),true,usersession.getId().toString()); if(subadminFancy
 											 * !=null){ list.remove(list.get(i)); } }
 											 * 
 											 * 
@@ -2167,8 +2121,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/updateFancyBySubadmin", method = RequestMethod.PUT)
 	public ResponseEntity<Object> updateFancyBySubadmin(@RequestParam String fancyid) {
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		if (usersession != null) {
 			/*
@@ -2209,7 +2162,6 @@ public class EXmarketController {
 			 * subadminmatchFany.setMaxLiabilityPerMarket(mfancy.getMaxLiabilityPerMarket())
 			 * ; subadminmatchFany.setActive(0); subadminmatchFany.setStop(true);
 			 * 
-			 * subadminmatchFany.setSubadminid(usersession.getId().toString());
 			 * EXsubadminMatchFancyRepo.save(subadminmatchFany);
 			 * responseBean.setType("success");
 			 * responseBean.setMessage("Fancy Removed successfully");
@@ -2236,8 +2188,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findFancyByStatusAndSuperStockage", method = RequestMethod.GET)
 	public ResponseEntity<Object> findFancyByStatusAndSuperStockage(@RequestParam Integer eventid) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			/*
 			 * ArrayList<MatchFancy> list = new ArrayList<>(); list =
@@ -2245,14 +2196,12 @@ public class EXmarketController {
 			 * ArrayList<Market> mlist = (ArrayList<Market>)
 			 * eventMarketRepository.findByStatus(true); if(list.size()>0) {
 			 * 
-			 * if(usersession.getUsertype()==0){
 			 * 
 			 * 
 			 * for(int i=0; i<list.size(); i++){
 			 * 
 			 * EXSubAdminMatchFancy subadminFancy =
 			 * EXsubadminMatchFancyRepo.findByFancyidAndStopAndSubadminid(list.get(i).
-			 * getFancyid(),true,usersession.getParentid()); if(subadminFancy !=null){
 			 * list.remove(list.get(i)); } }
 			 * 
 			 * 
@@ -2261,7 +2210,6 @@ public class EXmarketController {
 			 * 
 			 * EXSuperstockageMatchFancy superstockagefancybean =
 			 * exsupermasterMatchFancyRepo.findByFancyidAndStopAndSupermasterid(list.get(i).
-			 * getFancyid(), true,usersession.getId().toString()); if(superstockagefancybean
 			 * !=null){ list.remove(list.get(i)); } } }
 			 * 
 			 * 
@@ -2278,8 +2226,6 @@ public class EXmarketController {
 	public ResponseEntity<Object> updateFancyBySuperStockage(
 			@RequestParam String fancyid) {/*
 											 * 
-											 * HttpSession session = request.getSession(); EXUser usersession = (EXUser)
-											 * session.getAttribute("user"); ResponseBean responseBean = new
 											 * ResponseBean(); if(usersession!=null){
 											 * 
 											 * try{
@@ -2325,7 +2271,6 @@ public class EXmarketController {
 											 * getMaxLiabilityPerMarket()); superstockagefancymatchFany.setActive(0);
 											 * superstockagefancymatchFany.setStop(true);
 											 * 
-											 * superstockagefancymatchFany.setSupermasterid(usersession.getId().toString
 											 * ()); exsupermasterMatchFancyRepo.save(superstockagefancymatchFany);
 											 * responseBean.setType("success");
 											 * responseBean.setMessage("Fancy Removed successfully");
@@ -2355,10 +2300,8 @@ public class EXmarketController {
 
 	/*
 	 * public void setInPlay(@RequestParam Integer sportid){ ArrayList<Market>
-	 * eventList = new ArrayList<>(); HttpSession session = request.getSession();
-	 * EXUser usersession = (EXUser) session.getAttribute("user");
+	 * EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 	 * if(usersession!=null){ eventList =
-	 * marketDao.getinPlayMatches(sportid,usersession.getSupermasterid());
 	 * 
 	 * if(!eventList.isEmpty()){ ArrayList<EventRates> list =
 	 * eventService.getEventRatesListInplay(eventList,"inplay");
@@ -2374,8 +2317,7 @@ public class EXmarketController {
 	 * @RequestMapping(value = "/getAdminMatchFancy",method = RequestMethod.GET)
 	 * public ResponseEntity<String> getAdminMatchFancy(@RequestParam String
 	 * eventid,@RequestParam String type,@RequestParam String marketid) throws
-	 * JSONException, IOException{ HttpSession session = request.getSession(true);
-	 * EXUser usersession =(EXUser) session.getAttribute("user"); RestTemplate
+	 * EXUser usersession =com.exchange.security.AuthContext.getCurrentUser(); RestTemplate
 	 * restTemplate = new RestTemplate(); // String lotusresultresult =
 	 * restTemplate.getForObject(exglobal.toConst.getLotusfancyurl()+"/"+eventid+"/"
 	 * +marketid, String.class); //JSONObject json = new
@@ -2490,32 +2432,25 @@ public class EXmarketController {
 	 * obj.put("isplay", bean.getIsplay()); ArrayList<UserLiability> usersLiability
 	 * = null;
 	 * 
-	 * if(usersession.getUsertype()==4){ usersLiability =
 	 * liabilityRepository.findByFancyidAndAdminidAndIsactiveAndType(obj.getString(
-	 * "id"),usersession.getId().toString(),true,"Fancy"); }else{ usersLiability =
 	 * liabilityRepository.findByFancyidAndAppidAndIsactiveAndType(obj.getString(
-	 * "id"),usersession.getAppid(),true,"Fancy"); } UserLiability user = new
 	 * UserLiability(); String matchname = "";
 	 * 
 	 * for(int j=0;j<usersLiability.size();j++){
 	 * if(matchname.equals(usersLiability.get(j).getFancyid())){ UserLiability user2
 	 * = usersLiability.get(j); if(type.equals("1")){
-	 * if(usersession.getUsertype()==4){
 	 * user2.setPnl1(Math.round((user2.getPnl1().doubleValue()*(user2.
 	 * getAdminpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user2.setLiability(Math.round((user2.getLiability().doubleValue()*(user2.
 	 * getAdminpartnership().doubleValue()/100.0f))*100.0)/100.0); }else
-	 * if(usersession.getUsertype()==1){
 	 * user2.setPnl1(Math.round((user2.getPnl1().doubleValue()*(user2.
 	 * getMasterpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user2.setLiability(Math.round((user2.getLiability().doubleValue()*(user2.
 	 * getMasterpartnership().doubleValue()/100.0f))*100.0)/100.0); }else
-	 * if(usersession.getUsertype()==0){
 	 * user2.setPnl1(Math.round((user2.getPnl1().doubleValue()*(user2.
 	 * getSupermasterpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user2.setLiability(Math.round((user2.getLiability().doubleValue()*(user2.
 	 * getSupermasterpartnership().doubleValue()/100.0f))*100.0)/100.0); }else
-	 * if(usersession.getUsertype()==5){
 	 * user2.setPnl1(Math.round((user2.getPnl1().doubleValue()*(user2.
 	 * getSubadminpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user2.setLiability(Math.round((user2.getLiability().doubleValue()*(user2.
@@ -2539,22 +2474,18 @@ public class EXmarketController {
 	 * obj.put("netexpo", user.getPnl1()); obj.put("liability",
 	 * user.getLiability()); } user = new UserLiability(); matchname =
 	 * usersLiability.get(j).getFancyid(); user = usersLiability.get(j);
-	 * if(usersession.getUsertype()==4){
 	 * user.setPnl1(Math.round((user.getPnl1().doubleValue()*(user.
 	 * getAdminpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user.setLiability(Math.round((user.getLiability().doubleValue()*(user.
 	 * getAdminpartnership().doubleValue()/100.0f))*100.0)/100.0); }else
-	 * if(usersession.getUsertype()==1){
 	 * user.setPnl1(Math.round((user.getPnl1().doubleValue()*(user.
 	 * getMasterpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user.setLiability(Math.round((user.getLiability().doubleValue()*(user.
 	 * getMasterpartnership().doubleValue()/100.0f))*100.0)/100.0); }else
-	 * if(usersession.getUsertype()==0){
 	 * user.setPnl1(Math.round((user.getPnl1().doubleValue()*(user.
 	 * getSupermasterpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user.setLiability(Math.round((user.getLiability().doubleValue()*(user.
 	 * getSupermasterpartnership().doubleValue()/100.0f))*100.0)/100.0); }else
-	 * if(usersession.getUsertype()==5){
 	 * user.setPnl1(Math.round((user.getPnl1().doubleValue()*(user.
 	 * getSubadminpartnership().doubleValue()/100.0f))*100.0)/100.0);
 	 * user.setLiability(Math.round((user.getLiability().doubleValue()*(user.
@@ -2599,31 +2530,22 @@ public class EXmarketController {
 	 * eventid,@RequestParam String sportid) throws JSONException{
 	 * 
 	 * 
-	 * HttpSession session = request.getSession(); EXUser usersession = (EXUser)
-	 * session.getAttribute("user"); DecimalFormat df = new DecimalFormat("#0.00");
 	 * Market market = null; if(usersession!=null){
 	 * 
-	 * if(usersession.getUsertype() ==3){ EXUserMatchEntry usermatch =
-	 * exusermatchentryRepo.findByUseridAndEventid(usersession.getUserid(),
 	 * Integer.parseInt(eventid)); if(usermatch==null){ usermatch = new
 	 * EXUserMatchEntry(); usermatch.setEventid(Integer.parseInt(eventid));
-	 * usermatch.setUserid(usersession.getUserid());
 	 * exusermatchentryRepo.save(usermatch); } }
 	 * 
-	 * if(usersession.getUsertype()==0){ Market bean1 =
 	 * eventMarketRepository.findByEventidAndIsactiveAndStatus(Integer.parseInt(
 	 * eventid),true,true); if(bean1!=null) {
 	 * 
-	 * market = bean1; } }else if(usersession.getUsertype()==5){ Market bean1 =
 	 * eventMarketRepository.findByEventidAndIsactiveAndStatus(Integer.parseInt(
 	 * eventid),true,true); if(bean1!=null) {
 	 * 
-	 * market =bean1; } }else if(usersession.getUsertype()==4){ Market bean1 =
 	 * eventMarketRepository.findByEventidAndIsactiveAndStatus(Integer.parseInt(
 	 * eventid),true,true); if(bean1!=null) {
 	 * 
 	 * market =bean1; } }else{
-	 * if(usersession.getSupermasterid().equalsIgnoreCase("0")){ Market bean1 =
 	 * eventMarketRepository.findByEventidAndIsactiveAndStatus(Integer.parseInt(
 	 * eventid),true,true); if(bean1!=null) {
 	 * 
@@ -2674,7 +2596,6 @@ public class EXmarketController {
 	 * if(json.getInt("statusCode")== 200){ JSONObject data
 	 * =json.getJSONObject("data"); //System.out.println("data==>"+data); JSONArray
 	 * response = new JSONArray(); response.put(data);
-	 * if(usersession.getBhaotype()==2){ for(int i = 0;i<response.length();i++){
 	 * JSONObject odds = new JSONObject(); odds.put("id",
 	 * response.getJSONObject(i).getString("marketId")); odds.put("name",
 	 * "Match Odds"); odds.put("betfair", true); JSONArray runner = new JSONArray();
@@ -2694,7 +2615,6 @@ public class EXmarketController {
 	 * if(ex.getJSONArray("availableToBack").length()!=0 &&
 	 * ex.getJSONArray("availableToBack")!=null){ JSONArray availableBack =
 	 * ex.getJSONArray("availableToBack"); ; String bhaotype =
-	 * "0.0"+usersession.getBhaotype(); for(int b=0;b<availableBack.length();b++){
 	 * JSONObject backObject = new JSONObject(); BigDecimal bBigDecimal = new
 	 * BigDecimal("0.01"); BigDecimal fixedval = new BigDecimal("0.10"); BigDecimal
 	 * backsize = new BigDecimal(availableBack.getJSONObject(b).getString("price"));
@@ -2924,8 +2844,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/minMaxBetSetAmount", method = RequestMethod.POST)
 	public ResponseEntity<Object> minMaxBetSetAmount(@RequestBody ExMinMaxBetSetAmount minmaxbet) {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			if (minmaxbet.getAmount() < 1) {
 				responseBean.setType("error");
@@ -2952,8 +2871,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/getMinMaxBetSetAmount", method = RequestMethod.GET)
 	public ResponseEntity<Object> getMinMaxBetSetAmount(@RequestParam String type) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMinMaxBetSetAmount> list = new ArrayList<ExMinMaxBetSetAmount>();
 		if (usersession != null) {
 			list = exminmaxsetamountRepo.findByType(type);
@@ -2965,8 +2883,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/getDefaultMinMaxBetSetAmount", method = RequestMethod.GET)
 	public ResponseEntity<Object> getDefaultMinMaxBetSetAmount() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMinMaxBetSetAmount> list = new ArrayList<ExMinMaxBetSetAmount>();
 		ArrayList<ExMinMaxBetSetAmount> minmax = new ArrayList<ExMinMaxBetSetAmount>();
 		if (usersession != null) {
@@ -2978,9 +2895,8 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/deleteMinMaxBetSetAmount", method = RequestMethod.DELETE)
 	public ResponseEntity<Object> deleteMinMaxBetSetAmount(@RequestParam Integer id) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMinMaxBetSetAmount> list = new ArrayList<ExMinMaxBetSetAmount>();
 		if (usersession != null) {
 			ExMinMaxBetSetAmount bean = exminmaxsetamountRepo.findById(id).orElse(null);
@@ -2997,9 +2913,8 @@ public class EXmarketController {
 	@PostMapping(RouteConstants.UPDATE_MINMAX_BET_DELAY_EVENT)
 	public ResponseEntity<Object> updateMinMaxBetdelayEvent(@RequestParam Integer eventid, @RequestParam String type,
 			@RequestParam Integer amount) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		log.info("usersession: " + usersession);
 		if (usersession != null) {
 			Market bean= eventMarketRepository.findByid(eventid);
@@ -3049,9 +2964,8 @@ public class EXmarketController {
 	@RequestMapping(value = "/updateCricketExchnageScorreId", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateCricketExchnageScorreId(@RequestParam Integer eventid,
 			@RequestParam String cricexchageid) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		try {
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventid);
@@ -3254,9 +3168,8 @@ public class EXmarketController {
 	@RequestMapping(value = "/updateDimondSkyFancy", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateDimondSkyFancy(@RequestParam String skyfancyid,
 			@RequestParam String daimondfancyid) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			EXDimondSkyFancyMatch bean = exdaimondskyFancyRepo.findByDaimondfancyidAndSkyfancyid(daimondfancyid,
 					skyfancyid);
@@ -3278,9 +3191,8 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/updateFancyProvider/{eventId}/{fancyProvider}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateFancyProvider(@PathVariable Integer eventId,@PathVariable String fancyProvider) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 		Event bean = eventRepo.findByeventid(eventId);
 		
@@ -3300,9 +3212,7 @@ public class EXmarketController {
 	/*
 	 * @RequestMapping(value = "/updatefancyProvider",method = RequestMethod.POST)
 	 * public ResponseEntity<Object> updatefancyProvider(@RequestParam Integer
-	 * eventid,@RequestParam String fancyprovider){ HttpSession session =
-	 * request.getSession(); ResponseBean responseBean = new ResponseBean(); EXUser
-	 * usersession = (EXUser) session.getAttribute("user"); if(usersession!=null){
+	 * usersession = com.exchange.security.AuthContext.getCurrentUser(); if(usersession!=null){
 	 * ArrayList<ExMatchOddsBet> bets = betRepository.findByMatchidAndType(eventid,
 	 * EXConstants.Fancy); if(bets.size()>0){ responseBean.setType("error");
 	 * responseBean.setMessage("Please Set all fancy result first");
@@ -3326,8 +3236,7 @@ public class EXmarketController {
 		String json = null;
 		JSONArray result = new JSONArray();
 		JSONArray score = new JSONArray();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		JSONObject matchOdds = new JSONObject();
 		ArrayList<Market> marketList = marketDao.getinPlayMatches(sportid, "1");
 		DecimalFormat df = new DecimalFormat("#0.00");
@@ -3766,9 +3675,8 @@ public class EXmarketController {
 	@RequestMapping(value = "/editFancy", method = RequestMethod.POST)
 	public ResponseEntity<Object> editFancy(@RequestBody LinkedHashMap<String, Object> reqestData)
 			throws JSONException, IOException {
-		HttpSession session = request.getSession(true);
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		JSONObject res1 = new JSONObject();
 
@@ -3943,8 +3851,7 @@ public class EXmarketController {
 
 		ResponseBean responseBean = new ResponseBean();
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<String> list1 = new ArrayList<String>();
 		JSONArray arr = new JSONArray();
 		ArrayList<HashMap<String, Object>> hm3 = new ArrayList<HashMap<String, Object>>();
@@ -4008,8 +3915,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/activeMarkets/{eventId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> activeMarkets(@PathVariable Integer eventId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			ArrayList<String> list = new ArrayList<String>();
 			ArrayList<Market> marketlist = eventMarketRepository.findByEventidAndIsactiveAndStatus(eventId, true, true);
@@ -4029,8 +3935,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/fancyLock/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> fancyLock(@PathVariable Integer eventId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		if (usersession != null) {
 			try {
@@ -4056,8 +3961,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/fancyUnLock/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> fancyUnLock(@PathVariable Integer eventId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		if (usersession != null) {
 			try {
@@ -4083,8 +3987,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/betLockMatch/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> betLock(@PathVariable Integer eventId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		if (usersession != null) {
 			try {
@@ -4113,8 +4016,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/betUnLockMatch/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> betUnLock(@PathVariable Integer eventId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		if (usersession != null) {
 			try {
@@ -4140,8 +4042,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/matchFancyStatus/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> matchFancyStatus(@PathVariable Integer eventId) {
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		if (usersession != null) {
 			try {
@@ -4162,9 +4063,8 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/TvOnOff/{livetv}/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> TvOnOff(@PathVariable Boolean livetv, @PathVariable Integer eventId) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		try {
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventId);
@@ -4220,9 +4120,8 @@ public class EXmarketController {
 	// @CacheEvict(value = "leftMenuData", allEntries = true)
 	public ResponseEntity<Object> createMatch(@RequestBody HashMap<String, String> requestData) {
 
-		HttpSession session = request.getSession(true);
 
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
@@ -4581,8 +4480,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/findSportByTypeAndStatus", method = RequestMethod.GET)
 	public ResponseEntity<Object> findSportByTypeAndStatus() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			ArrayList<Sport> list = new ArrayList<>();
 			list = sportRepository.findByTypeAndStatus("VCasino", true);
@@ -4600,8 +4498,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/teamname/{marketid}", method = RequestMethod.GET)
 	public ResponseEntity<Object> addmatch(@PathVariable String marketid) {
 
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<SelectionIds> selids = null;
 		if (usersession != null) {
 			selids = selectionRepo.findByMarketid(marketid);
@@ -4664,8 +4561,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> updateSBAMinMaxEvent(@PathVariable Integer eventid, @PathVariable Integer amount) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventid);
@@ -4719,8 +4615,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> removeSBAMinMaxEvent(@PathVariable Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				SBAMaxAmount event = sBAMaxAmountRepository.findByEventidAndUserid(eventid, usersession.getId());
@@ -4747,8 +4642,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> sbaBetLock(@RequestParam Integer eventid, @RequestParam Boolean betlock) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			SBABetLock event = null;
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
@@ -4784,8 +4678,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> sbaBetUnLock(@RequestParam Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				SBABetLock event = sBABetLockRepository.findByEventidAndUserid(eventid, usersession.getId());
@@ -4813,8 +4706,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> sbaFancyBetLock(@RequestParam Integer eventid, @RequestParam Boolean fancybetlock) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			SBAFancyBetLock event = null;
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
@@ -4848,8 +4740,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> sbaFancyBetUnLock(@RequestParam Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				SBAFancyBetLock event = sBAFancyBetLockRepository.findByEventidAndUserid(eventid, usersession.getId());
@@ -4885,8 +4776,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> updateEventExposure(@PathVariable Integer eventid,@PathVariable Integer totalExposure) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventid);
@@ -4920,8 +4810,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> updateSBANetExposure(@RequestParam Integer eventid, @RequestParam Integer netExposure) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventid);
@@ -4962,8 +4851,7 @@ public class EXmarketController {
 		log.info("inside sbaBetUnLock");
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventid);
@@ -4999,8 +4887,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> removeEventExposure(@RequestParam Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventid);
 				if (bean != null) {
@@ -5025,8 +4912,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> sbaBetLockStatus(@RequestParam Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			SBABetLock event = null;
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
@@ -5053,8 +4939,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> sbaFancyBetLockStatus(@RequestParam Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			SBAFancyBetLock event = null;
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
@@ -5077,8 +4962,7 @@ public class EXmarketController {
 		ResponseBean responseBean = new ResponseBean();
 		SBAMaxAmount event = null;
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				log.info("Data: "+eventid+" "+usersession.getId());
@@ -5103,8 +4987,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> sbaNetExposureStatus(@RequestParam Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 			if (usersession != null) {
 				Event bean = eventRepo.findByeventid(eventid);
@@ -5131,8 +5014,7 @@ public class EXmarketController {
 
 	@RequestMapping(value = "/getSelectedBookMakerBackLayDiff/{eventid}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getSelectedBookMakerBackLayDiff(@PathVariable Integer  eventid) {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 		EXMarketDiff mktDiff =	marketDiffRepo.findByeventid(eventid);
 
@@ -5148,9 +5030,8 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/updateBookMakerBackLayDiff/{eventid}/{backdiff}/{laydiff}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateBookMakerBackLayDiff(@PathVariable Integer eventid, @PathVariable Integer backdiff,@PathVariable Integer laydiff) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<ExMinMaxBetSetAmount> list = new ArrayList<ExMinMaxBetSetAmount>();
 		if (usersession != null) {
 			EXMarketDiff bean = marketDiffRepo.findByeventid(eventid);
@@ -5179,9 +5060,8 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/updateCasinoBackDiff/{eventid}/{backdiff}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateCasinoBackDiff(@PathVariable Integer eventid, @PathVariable Integer backdiff) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			EXMarketDiff bean = marketDiffRepo.findByeventid(eventid);
 			if (bean != null) {
@@ -5202,9 +5082,8 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/updateCasinoLayDiff/{eventid}/{laydiff}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateCasinoLayDiff(@PathVariable Integer eventid, @PathVariable Integer laydiff) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			EXMarketDiff bean = marketDiffRepo.findByeventid(eventid);
 			if (bean != null) {
@@ -5225,8 +5104,7 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/betfairSportList", method = RequestMethod.GET)
 	public ResponseEntity<Object> betfairSportList() {
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
 
@@ -5249,8 +5127,7 @@ public class EXmarketController {
 	
 
 	public ArrayList<ExFancyBook> getFancyExposure(List<String> fancyIds,String userid,Integer usertype) throws JSONException {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		ArrayList<ExFancyBook> fancyExpo = new ArrayList<ExFancyBook>();
 		
@@ -5510,8 +5387,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/switchFancy", method = RequestMethod.POST)
 	public ResponseEntity<Object> switchFancy(@RequestParam String fancyid, @RequestParam String mtype) {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 
 			MatchFancy mf = fancyRepository.findByFancyid(fancyid);
@@ -5553,8 +5429,7 @@ public class EXmarketController {
 	@RequestMapping(value = "/updateMaxLibPerMarket", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateMaxLibPerMarket(@RequestParam String fancyid, @RequestParam Integer Lib) {
 		ResponseBean responseBean = new ResponseBean();
-		HttpSession session = request.getSession();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 
 			MatchFancy mf = fancyRepository.findByFancyid(fancyid);
@@ -5588,9 +5463,8 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/checkBookMakerBackLayDiff/{eventid}", method = RequestMethod.GET)
 	public ResponseEntity<Object> updateBookMakerBackLayDiff(@PathVariable Integer eventid) {
-		HttpSession session = request.getSession();
 		
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		if (usersession != null) {
 			EXMarketDiff bean = marketDiffRepo.findByeventid(eventid);
 			
@@ -5609,8 +5483,7 @@ public class EXmarketController {
 
 		ResponseBean responseBean = new ResponseBean();
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<String> list1 = new ArrayList<String>();
 		JSONArray arr = new JSONArray();
 		ArrayList<HashMap<String, Object>> hm3 = new ArrayList<HashMap<String, Object>>();
@@ -5644,8 +5517,7 @@ public class EXmarketController {
 	}
 	
 	public ArrayList<ExFancyBook> getFancyExposureNew(List<String> fancyIds,String userid,Integer usertype) throws JSONException {
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
 		ArrayList<ExFancyBook> fancyExpo = new ArrayList<ExFancyBook>();
 		
@@ -5840,8 +5712,7 @@ public class EXmarketController {
 
 		ResponseBean responseBean = new ResponseBean();
 
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ArrayList<String> list1 = new ArrayList<String>();
 		JSONArray arr = new JSONArray();
 		ArrayList<HashMap<String, Object>> hm3 = new ArrayList<HashMap<String, Object>>();
@@ -5933,9 +5804,8 @@ public class EXmarketController {
 	// @CacheEvict(value = "leftMenuData", allEntries = true)
 	public ResponseEntity<Object> addMarket(@Valid @RequestBody Market market) {
 
-		HttpSession session = request.getSession(true);
 
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean responseBean = new ResponseBean();
 		EXDateUtil dtUtil = new EXDateUtil();
 		Calendar calendar = new GregorianCalendar();
@@ -6112,10 +5982,9 @@ public class EXmarketController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -6153,8 +6022,7 @@ public class EXmarketController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-//		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		ResponseBean responseBean = new ResponseBean();
 //		if (usersession != null) {
 //			try {
@@ -6207,10 +6075,9 @@ public class EXmarketController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -6257,8 +6124,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> updateUserNetExposure(@RequestBody HashMap<String, String> requestData) {
 		log.info("inside update net expsoure");
 		log.info(EXConstants.LOG_REQUEST + " " + requestData);
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ResponseBean rbean = new ResponseBean();
 
 		if (usersession != null) {
@@ -6343,10 +6209,9 @@ public class EXmarketController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-		HttpSession session = request.getSession(true);
 		EXUser sessionUser = null;
-		if (null != session.getAttribute("user"))
-			sessionUser = (EXUser)session.getAttribute("user");
+		if (null != com.exchange.security.AuthContext.getCurrentUser())
+			sessionUser = com.exchange.security.AuthContext.getCurrentUser();
 		if (null == sessionUser || null == sessionUser.getUserid() 
 				|| sessionUser.getUserid().length() == 0) {
 			rbean.setMessage("Somthing went wrong!");
@@ -6384,8 +6249,7 @@ public class EXmarketController {
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
 		
-//		HttpSession session = request.getSession(true);
-//		EXUser usersession = (EXUser) session.getAttribute("user");
+//		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 //		ResponseBean responseBean = new ResponseBean();
 //		//if (usersession != null) {
 //			try {
@@ -6442,9 +6306,8 @@ public class EXmarketController {
 	
 	@RequestMapping(value = "/updateAddAutoFancy/{eventId}/{fancyType}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateAddAutoFancy(@PathVariable Integer eventId,@PathVariable String fancyType) {
-		HttpSession session = request.getSession();
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		log.info("usersession: " + usersession);
   	  if (usersession != null) {
 			Event bean = eventRepo.findByeventid(eventId);
@@ -6481,8 +6344,7 @@ public class EXmarketController {
 	public ResponseEntity<Object> updateMarketOddsStatus(@PathVariable String marketid,@PathVariable String oddsstatus) {
 
 		ResponseBean responseBean = new ResponseBean();
-			HttpSession session = request.getSession();
-		EXUser user = (EXUser) session.getAttribute("user");
+		EXUser user = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (user != null) {
 			Market markett = eventMarketRepository.findBymarketid(marketid);
@@ -6633,8 +6495,7 @@ public class EXmarketController {
 	   @RequestMapping(value = "/betLockMarket/{id}", method = RequestMethod.POST)
 		public ResponseEntity<Object> betLockMarket(@PathVariable Integer id) {
 
-			HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			ResponseBean responseBean = new ResponseBean();
 			if (usersession != null) {
 				try {
@@ -6664,8 +6525,7 @@ public class EXmarketController {
 		@RequestMapping(value = "/betUnLockMarket/{id}", method = RequestMethod.POST)
 		public ResponseEntity<Object> betUnLockMarket(@PathVariable Integer id) {
 
-			HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			ResponseBean responseBean = new ResponseBean();
 			if (usersession != null) {
 				try {
@@ -6692,8 +6552,7 @@ public class EXmarketController {
 		@RequestMapping(value = "/oddsSuspend/{id}", method = RequestMethod.POST)
 		public ResponseEntity<Object> oddsSuspend(@PathVariable Integer id) {
 
-			HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			ResponseBean responseBean = new ResponseBean();
 			if (usersession != null) {
 				int suspensionValue = 1;
@@ -6720,8 +6579,7 @@ public class EXmarketController {
 		@RequestMapping(value = "/oddsOpen/{id}", method = RequestMethod.POST)
 		public ResponseEntity<Object> oddsOpen(@PathVariable Integer id) {
 
-			HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			ResponseBean responseBean = new ResponseBean();
 			if (usersession != null) {
 				int suspensionValue = 0;
@@ -6748,8 +6606,7 @@ public class EXmarketController {
 		@RequestMapping(value = "/updateFancyBetDelay", method = RequestMethod.POST)
 		public ResponseEntity<Object> updateFancyBetDelay(@RequestParam String fancyid,@RequestParam Integer betDelay) {
 			ResponseBean responseBean = new ResponseBean();
-			HttpSession session = request.getSession();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			if (usersession != null) {
 
 				MatchFancy mf = fancyRepository.findByFancyid(fancyid);
@@ -6777,9 +6634,8 @@ public class EXmarketController {
 		
 		@RequestMapping(value = "/displayMessage/{id}/{message}", method = RequestMethod.POST)
 		public ResponseEntity<Object> displayMessage(@PathVariable Integer id,@PathVariable String message) {
-			HttpSession session = request.getSession();
 			ResponseBean responseBean = new ResponseBean();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 	  	  if (usersession != null) {
 				Market bean = eventMarketRepository.findByid(id);
@@ -6801,9 +6657,8 @@ public class EXmarketController {
 
 		@RequestMapping(value = "/saveDaimondBookmaker/{eventId}", method = RequestMethod.POST)
 		public ResponseEntity<Object> saveDaimondBookmaker(@PathVariable Integer eventId) {
-			HttpSession session = request.getSession();
 			ResponseBean responseBean = new ResponseBean();
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			log.info("usersession: " + usersession);
 	  	  if (usersession != null) {
 	  	     try {

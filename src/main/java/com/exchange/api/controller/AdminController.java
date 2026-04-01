@@ -1,7 +1,6 @@
 package com.exchange.api.controller;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,8 +37,7 @@ public class AdminController {
 	@PostMapping(RouteConstants.GET_USER_VISIT_AND_BET_COUNT)
 	public ResponseEntity<Object> getUserVisitAndBetCountMatchWise(@Valid @RequestBody MatchIdRequestModel matchIdRequestModel) {
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ObjectCommonResponseModel responseModel = new ObjectCommonResponseModel();
 		if (null == usersession) {
 			responseModel.setStatus(false);
@@ -74,8 +72,7 @@ public class AdminController {
 	public ModelAndView  powerUserList(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype()==4)
 		{
@@ -95,8 +92,7 @@ public class AdminController {
 	public ModelAndView  listClietnLoginBannerPage(){  
 
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 
 		if(user!=null && user.getUsertype()==4)
 		{
@@ -115,8 +111,7 @@ public class AdminController {
 	public ModelAndView UpdateClientLoginBanner(@RequestParam(name = "logo", required = true) MultipartFile logo, String type) {
 		
 		ModelAndView model = new ModelAndView();
-		HttpSession session = request.getSession(true);
-		EXUser user =(EXUser) session.getAttribute("user");
+		EXUser user =com.exchange.security.AuthContext.getCurrentUser();
 		
 		
 		if(user!=null && user.getUsertype()==4 && ("desktop".equals(type) || "mobile".equals(type)))
@@ -178,8 +173,7 @@ public class AdminController {
 	@PostMapping(RouteConstants.UPDATE_ALLFANCY_MAXBET)
 	public ResponseEntity<Object> updateAllFancyMaxBet(@Valid @RequestBody SetAllFancyMaxBetRequestModel setFancyBetAmount) {
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		ObjectCommonResponseModel responseModel = new ObjectCommonResponseModel();
 		if (null == usersession) {
 			responseModel.setStatus(false);

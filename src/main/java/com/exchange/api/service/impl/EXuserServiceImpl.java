@@ -293,8 +293,6 @@ public class EXuserServiceImpl implements EXuserService {
 									requestData.setMasterpartershipc(usersession.getSupermastepartnershipc().subtract(masterprtnshipc));
 									requestData.setSupermastepartnershipc(masterprtnshipc);
 									
-//									requestData.setSubadminpartnership(usersession.getSubadminpartnershipc());
-//									requestData.setMasterpartershipc(usersession.getSupermastepartnershipc().subtract(masterprtnshipc));
 //									requestData.setSupermastepartnershipc(masterprtnshipc);
 									
 									requestData.setAdminpartershipaura(usersession.getAdminpartershipaura().doubleValue());

@@ -10,7 +10,6 @@ import java.util.TimeZone;
 import java.util.concurrent.ExecutionException;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import javax.transaction.Transactional;
 import javax.validation.Valid;
 
@@ -138,8 +137,7 @@ public class EXSetResultController {
 	    {
 	    	ResponseBean responseBean = new ResponseBean();
 
-	    	HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 				
 			Market mkt1 = eventMarketRepository.findBymarketid(result.getMarketid());
 			if(mkt1.getMarketname().equalsIgnoreCase(EXConstants.Bookmaker) || mkt1.getMarketname().equalsIgnoreCase(EXConstants.MatchOdds)) {
@@ -232,8 +230,7 @@ public class EXSetResultController {
 			HttpHeaders headers = new HttpHeaders();
 		 
 			
-			HttpSession session = request.getSession(true);
-			EXUser usersession =(EXUser) session.getAttribute("user");
+			EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
 			
 	    
 	  if(usersession!=null) {
@@ -289,12 +286,7 @@ public class EXSetResultController {
 	        SimpleDateFormat dateFormatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 	        
 	        try {
-	            HttpSession session = request.getSession(false);
-	            if (session == null) {
-	                return buildErrorResponse("Cannot set result for this fancy from API");
-	            }
-	            
-	            EXUser userSession = (EXUser) session.getAttribute("user");
+	            EXUser userSession = com.exchange.security.AuthContext.getCurrentUser();
 	            if (userSession == null) {
 	                return buildErrorResponse("Please login to continue..");
 	            }
@@ -402,8 +394,7 @@ public class EXSetResultController {
 	    	ResponseBean responseBean = new ResponseBean();
 	    	 ArrayList<ExMatchOddsBet> betsList = new ArrayList<>();
 	    	 
-	    	 HttpSession session = request.getSession(true);
-	 		EXUser usersession = (EXUser) session.getAttribute("user");
+	 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 	    	 
 	    	/* MarketResult bean = marketResultRepository.findByMatchid(matchid);
 	    	 if(bean != null){*/
@@ -434,8 +425,7 @@ public class EXSetResultController {
 	    @RequestMapping(value = "/rollbackMarketNew", method = RequestMethod.DELETE ,consumes="application/json")
 	    public  ResponseEntity<Object> rollbackMarketNew(@Valid @RequestBody MarketResult result) throws InterruptedException, ExecutionException
 	    {
-	    	HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 	    	ResponseBean responseBean = new ResponseBean();
 	    	
@@ -477,8 +467,7 @@ public class EXSetResultController {
 			ResponseBean responseBean = null;
 			DecimalFormat df = new DecimalFormat("#0.00");
 
-			HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 			try{
 				if (usersession != null) {
@@ -512,8 +501,7 @@ public class EXSetResultController {
 			ResponseBean responseBean =null;
 			DecimalFormat df = new DecimalFormat("#0.00");
 
-			HttpSession session = request.getSession(true);
-			EXUser usersession = (EXUser) session.getAttribute("user");
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 			responseBean = new ResponseBean();
 			responseBean.setMessage("Something went wrong");
 			responseBean.setType("error");

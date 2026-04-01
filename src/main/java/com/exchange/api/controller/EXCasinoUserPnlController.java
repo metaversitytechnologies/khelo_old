@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,8 +51,7 @@ public class EXCasinoUserPnlController {
 	public ResponseEntity<Object> getuserPnlMQuery( 
 			@PathVariable("childid") String childid, @PathVariable("matchid") String matchid, @PathVariable("date") String date, @PathVariable("pagenumber") Integer pagenumber){
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		
 		if (usersession != null) {
@@ -84,8 +82,7 @@ public class EXCasinoUserPnlController {
 	public ResponseEntity<Object> getuserPnlToday( 
 			@PathVariable("childid") String childid, @PathVariable("matchid") String matchid, @PathVariable("date") String date){
 		
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		
 		
 		if (usersession != null) {
@@ -118,11 +115,8 @@ public class EXCasinoUserPnlController {
 	public ResponseEntity<Object> casinoProfitLoss(@RequestBody LinkedHashMap<String, String> filterData)throws ParseException {
 
 		responseBean = new ResponseBean();
-		HttpSession session = request.getSession(true);
-		EXUser usersession = (EXUser) session.getAttribute("user");
+		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		/*
-		 * usersession =new EXUser(); usersession.setUserid("mango");
-		 * usersession.setUsertype(4);
 		 */
 		DecimalFormat df = new DecimalFormat("#0");
 

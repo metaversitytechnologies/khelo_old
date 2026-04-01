@@ -22,6 +22,7 @@ public class ResponseBean {
 	private String team;
 	private String mode;
 	private String run;
+	private String token;
 
 	private LinkedHashMap<String, ArrayList<?>> hashmap;
 
