@@ -156,7 +156,8 @@
   	$("#page-wrapper").append('<div class="loader"></div>')
   	$.ajax({
 			type:'GET',
-			url:'<s:url value="api/userLedger?parentid="/>'+'${user.id}'+"&type="+ledgertype,
+			url:'<s:url value="/api/userLedger"/>',
+			data:{parentid:'${user.id}',type:ledgertype},
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status==200){
 				

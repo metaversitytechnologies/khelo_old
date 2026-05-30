@@ -141,21 +141,12 @@
         $.ajax({
           url: "/api/update-first-login-pass",
           type: "POST",
-          contentType: "application/json",
-          beforeSend: function(xhr) {
-            var token = "";
-            try {
-              token = localStorage.getItem("jwtToken") || "";
-            } catch (e) {}
-            if (token) {
-              xhr.setRequestHeader("Authorization", "Bearer " + token);
-              xhr.setRequestHeader("X-Auth-Token", token);
-            }
-          },
           data: JSON.stringify({
             currentpassword: current,
             confirmpasswrod: newpass,
           }),
+          contentType: "application/json; charset=utf-8",
+          encryptRequest: true,
           success: function (response) {
             if (response == "ok") window.location.href = "/adminlogin";
             else window.location.href = "/api/showTransactionPaas/" + response;

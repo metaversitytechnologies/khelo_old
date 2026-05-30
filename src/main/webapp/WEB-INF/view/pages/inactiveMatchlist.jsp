@@ -130,8 +130,11 @@
       
     function subadminList(){
     	$.ajax({
-			type:'GET',
-			url:'<s:url value="api/user/${user.id}/"/>'+5+"?active=true",
+			type:'POST',
+			url:'<s:url value="/api/user"/>',
+			data: JSON.stringify({parentid:'${user.id}',usertype:5,active:true}),
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status==200){
 					
@@ -155,7 +158,8 @@
  	     
     	     $.ajax({
 	    					type:'GET',
-	    					url:'<s:url value="api/getMatchList?marketname="/>'+marketname+'&isactive='+isactive+"&appid="+appid,
+	    				url:'<s:url value="/api/getMatchList"/>',
+	    				data:{marketname:marketname,isactive:isactive,appid:appid},
 	    					//url:'http://localhost/api/getMatchList?marketname='+marketname+'&isactive='+isactive,
 	    					success: function(jsondata, textStatus, xhr) {
 	    					{
@@ -194,9 +198,10 @@
     	    }).then(function(isConfirm) {
     	      if (isConfirm) {	
     	    	 $.ajax({
-    					type:'PUT',
-    					url:'<s:url value="api/updatematchStatus?marketid="/>'+marketid+"&eventid="+eventid+"&appid="+appid+"&subadminid="+subadminid,
-    					//url:'http://localhost/api/updatematchStatus?marketid='+marketid,
+    					type:'POST',
+    					url:'<s:url value="/api/updatematchStatus"/>',
+    					data: JSON.stringify({marketid:marketid,eventid:eventid,appid:appid,subadminid:subadminid}),
+    					encryptRequest:true,
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
     					

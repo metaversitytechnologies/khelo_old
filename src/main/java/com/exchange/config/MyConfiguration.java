@@ -28,11 +28,11 @@ public  class MyConfiguration  implements WebMvcConfigurer  {
 	 public void addInterceptors(InterceptorRegistry registry) {
 	 	registry.addInterceptor(csrfProtectionInterceptor)
 	 			.addPathPatterns("/api/**")
-	 			.excludePathPatterns("/api/loginadmin", "/api/health-check");
+	 			.excludePathPatterns("/api/loginadmin", "/api/health-check", "/api/results/**", "/api/score-proxy/**", "/api/demo-user-login", "/api/casino-proxy");
 
 	 	registry.addInterceptor(jwtAuthenticationInterceptor)
 	 			.addPathPatterns("/**")
-	 			.excludePathPatterns("/api/loginadmin", "/api/auth/refresh", "/api/health-check", "/", "/error", "/favicon.ico", "/**/*.css", "/**/*.js", "/**/*.png", "/**/*.jpg", "/**/*.jpeg", "/**/*.gif", "/**/*.svg", "/webjars/**");
+	 			.excludePathPatterns("/api/loginadmin", "/api/auth/refresh", "/api/auth/encryption/public-key", "/api/health-check", "/api/results/**", "/api/score-proxy/**", "/api/demo-user-login", "/api/casino-proxy", "/casino-ws/**", "/score-ws/**", "/socket-iframe-*/**", "/", "/error", "/favicon.ico", "/**/*.css", "/**/*.js", "/**/*.png", "/**/*.jpg", "/**/*.jpeg", "/**/*.gif", "/**/*.svg", "/webjars/**");
 	 }
 	}
 

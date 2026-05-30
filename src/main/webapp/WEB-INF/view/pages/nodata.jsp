@@ -119,8 +119,10 @@
     {
     	var id = '${user.parentid}';
     	$.ajax({
-			type:'GET',
-			url:'<s:url value="/api/user/${user.parentid}/"/>'+${user.usertype}+"?active=true",
+			type:'POST',
+			url:'<s:url value="/api/user"/>',
+			data: JSON.stringify({ parentid: '${user.parentid}', usertype: ${user.usertype}, active: true, type: 'All', isaccountclosed: false }),
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 			{	
 				if(xhr.status==200){

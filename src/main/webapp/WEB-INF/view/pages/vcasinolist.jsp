@@ -56,7 +56,9 @@
   	
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/betLockMatch/"/>'+eventId,
+	   			url:'<s:url value="/api/betLockMatch"/>',
+	   			data: JSON.stringify({eventId:eventId}),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -75,7 +77,9 @@
 	  	
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/betUnLockMatch/"/>'+eventId,
+	   			url:'<s:url value="/api/betUnLockMatch"/>',
+	   			data: JSON.stringify({eventId:eventId}),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   

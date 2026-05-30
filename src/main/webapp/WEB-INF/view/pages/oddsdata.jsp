@@ -143,7 +143,8 @@
 						 
 						$.ajax({
 							type:'GET',
-							url:'<s:url value="/api/getSavedOddsByMarket?marketid="/>'+$("#marketid").val()+'&page='+page+'&Count='+200,
+							url:'<s:url value="/api/getSavedOddsByMarket"/>',
+							data:{marketid:$("#marketid").val(),page:page,Count:200},
 							//data: JSON.stringify(data),
 							//dataType: "json",
 							contentType:"application/json; charset=utf-8",
@@ -201,7 +202,8 @@
 			
 		    $.ajax({
 		    type:'GET',
-		    url:'<s:url value="api/getMatchesforOdds?sportid="/>'+sportid,
+		    url:'<s:url value="/api/getMatchesforOdds"/>',
+		    data:{sportid:sportid},
 		    contentType:"application/json; charset=utf-8",
 		    success: function(jsondata, textStatus, xhr) {
 						

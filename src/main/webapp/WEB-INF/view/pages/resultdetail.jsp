@@ -724,7 +724,7 @@
 
 <div class="modal-header">
 <h4 class="modal-title">Result Details</h4>
-<button type="button" class="close" data-dismiss="modal">×</button>
+<button type="button" class="close" data-dismiss="modal">ï¿½</button>
 </div>
 
 <div class="modal-body nopading" id="result-details" style="min-height: 300px;display:block;" ><style type="text/css">
@@ -822,7 +822,8 @@
      $('#modalresult').modal('show');
       $.ajax({
 			type:'GET',
-			url:'<s:url value="/api/resultDetailVteeePatti/"/>'+marketId,
+			url:'<s:url value="/api/resultDetailVteeePatti"/>',
+			data:{marketId:marketId},
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status == 200){ 		
 					//console.log(jsondata)
@@ -961,7 +962,8 @@
 		
       $.ajax({
 			type:'GET',
-			url:'<s:url value="/api/resultDetailLiveCasino/"/>'+marketId,
+			url:'<s:url value="/api/resultDetailLiveCasino"/>',
+			data:{marketId:marketId},
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status == 200){ 		
 

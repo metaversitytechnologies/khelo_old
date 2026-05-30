@@ -249,8 +249,11 @@
             		Header ="Select Subadmin"
             	}
             	$.ajax({
-        			type:'GET',
-        			url:'<s:url value="api/getChild/"/>'+childtype+"/"+$("#uplinedownline").val(),
+        			type:'POST',
+        			url:'<s:url value="/api/getChild"/>',
+        			data: JSON.stringify({childtype:childtype,downlinetype:$("#uplinedownline").val()}),
+        			dataType: "json",
+        			contentType:"application/json; charset=utf-8",
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status==200){
         					
@@ -274,7 +277,8 @@
             	            	
             	$.ajax({
         			type:'GET',
-        			url:'<s:url value="api/getCashTransaction?userid="/>'+$("#userid").val()+"&downlinetype="+$("#uplinedownline").val(),
+        			url:'<s:url value="/api/getCashTransaction"/>',
+        			data:{userid:$("#userid").val(),downlinetype:$("#uplinedownline").val()},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status==200){
         					$("#transactionTable").html('');

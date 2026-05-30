@@ -498,10 +498,10 @@
 
       	 $.ajax({
    			type:'POST',
-   			url:'<s:url value="/api/displayMessage"/>/'+$("#id").val()+'/'+$("#display_message").val(),
-   			
-   			
+			url:'<s:url value="/api/displayMessage"/>',
+			data: JSON.stringify({id:$("#id").val(),message:$("#display_message").val()}),
    			contentType:"application/json; charset=utf-8",
+			encryptRequest:true,
    			success: function(jsondata, textStatus, xhr) {
    				
    				showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -638,8 +638,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -668,8 +669,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -697,8 +699,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -725,8 +728,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -752,8 +756,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -878,8 +883,10 @@
    	 $("#lotusmatch").append('<div class="loader"></div>')
        $.ajax({
 		type:'POST',
-		url:'<s:url value="/api/betLockMarket/"/>'+id,
+		url:'<s:url value="/api/betLockMarket"/>',
+		data: JSON.stringify({id:id}),
 		contentType:"application/json; charset=utf-8",
+		encryptRequest:true,
 		success: function(jsondata, textStatus, xhr) {
 					if(xhr.status == 200){  
 						$(".loader").fadeOut("slow");
@@ -932,8 +939,10 @@
       	 $("#lotusmatch").append('<div class="loader"></div>')
           $.ajax({
    		type:'POST',
-   		url:'<s:url value="/api/betUnLockMarket/"/>'+id,
+		url:'<s:url value="/api/betUnLockMarket"/>',
+		data: JSON.stringify({id:id}),
    		contentType:"application/json; charset=utf-8",
+		encryptRequest:true,
    		success: function(jsondata, textStatus, xhr) {
    					if(xhr.status == 200){  
    						$(".loader").fadeOut("slow");
@@ -957,8 +966,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=maxbet',
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:'maxbet'}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					

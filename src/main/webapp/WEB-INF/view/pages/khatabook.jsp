@@ -69,7 +69,8 @@
 	
   		$.ajax({
   			type:'POST',
-  			url:'<s:url value="api/updateKhataBook/"/>'+childId+"/"+$("#khatabookamount").val(),
+  			url:'<s:url value="/api/updateKhataBook"/>',
+  			data:{childId:childId,amount:$("#khatabookamount").val()},
   			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) 
   			{
@@ -89,7 +90,8 @@
 	  $("#oldAmount").html('')
  	$.ajax({
 		type:'GET',
-		url:'<s:url value="api/viewKhataBook/"/>'+childId,
+		url:'<s:url value="/api/viewKhataBook"/>',
+		data:{childId:childId},
 		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) 
 		{

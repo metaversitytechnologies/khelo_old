@@ -690,7 +690,9 @@ function matchbetUnLock(){
   	
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/betUnLockMatch/"/>'+'${eventid}',
+	   			url:'<s:url value="/api/betUnLockMatch"/>',
+	   			data: JSON.stringify({eventId:${eventid}}),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   

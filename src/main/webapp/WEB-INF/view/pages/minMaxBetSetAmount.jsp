@@ -124,8 +124,9 @@
     			$("#minmaxbetdelaydata").html('');
 			   	 $.ajax({
 			   	 
-						type:'GET',
-						url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+$("#type").val(),
+						type:'POST',
+						url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+						data: JSON.stringify({type:$("#type").val()}),
 						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							minmaxbetdelaydata
@@ -146,8 +147,10 @@
 	  
 			   	 $.ajax({
 			   	 
-						type:'DELETE',
-						url:'<s:url value="/api/deleteMinMaxBetSetAmount"/>?id='+id,
+						type:'POST',
+						url:'<s:url value="/api/deleteMinMaxBetSetAmount"/>',
+						data: JSON.stringify({id:id}),
+						encryptRequest:true,
 						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							showMessage(jsondata.message,jsondata.type,jsondata.title);

@@ -121,7 +121,8 @@
     	      if (isConfirm) { 		 	
     	    	 $.ajax({
     					type:'POST',
-    					url:'<s:url value="api/addmatch?marketid="/>'+marketid,
+    					url:'<s:url value="/api/addmatch"/>',
+    					data:{marketid:marketid},
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
     					
@@ -152,8 +153,11 @@
     	    }).then(function(isConfirm) {
     	      if (isConfirm) { 	
     	    	 $.ajax({
-    					type:'PUT',
-    					url:'<s:url value="api/updatematch?marketid="/>'+marketid,
+    					type:'POST',
+    					url:'<s:url value="/api/updatematch"/>',
+    					data: JSON.stringify({marketid:marketid}),
+    					encryptRequest:true,
+    					dataType: "json",
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
     					

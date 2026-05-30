@@ -122,8 +122,9 @@
 	    			  "hours":$("#hours").val()
 	    	  }
 		 		$.ajax({
-		 			type:'POST',
-		 			url:'<s:url value="/api/setlogoutUser?id="/>'+id,
+			 			type:'POST',
+		 				url:'<s:url value="/api/setlogoutUser"/>',
+		 				data:{id:id},
 					data: JSON.stringify(data),
 					dataType: "json",
 					contentType:"application/json; charset=utf-8",

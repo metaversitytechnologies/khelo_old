@@ -221,7 +221,8 @@
               function casinoResultReport() {	 
 					$.ajax({
               			type:'GET',
-              			url:'<s:url value="/api/casinoresult/"/>'+$("#game_list").val()+"/"+$("#startDate").val(),
+              			url:'<s:url value="/api/casinoresult"/>',
+              			data:{eventId:$("#game_list").val(),date:$("#startDate").val()},
               			contentType:"application/json; charset=utf-8",
               			success: function(jsondata, textStatus, xhr) {
               				$("#report").html('');

@@ -527,6 +527,7 @@
 			
 			url:'<s:url value="/api/setFancyResult"/>',
 			data: JSON.stringify(data),
+			encryptRequest:true,
 			dataType: "json",
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
@@ -610,8 +611,12 @@
     	$("#fancy").append('<div class="loader"></div>')
 		
    		$.ajax({
-   			type:'GET',
-   			url:'<s:url value="/api/getFancyResult/"/>'+startpage+"/2000",
+			type:'POST',
+			url:'<s:url value="/api/getFancyResult"/>',
+			data: JSON.stringify({startpage:startpage,endpage:2000}),
+			contentType:"application/json; charset=utf-8",
+			encryptRequest:true,
+			dataType: "json",
   			success: function(jsondata, textStatus, xhr) {
     				if(xhr.status == 200)
     				{     
@@ -662,16 +667,18 @@
     	      if (isConfirm) {	
     	     $("#fancyResult").append('<div class="loader"><center><span  style="background-color: rgb(255, 0, 0); font-size: 150%;">Please wait while rolling back the Fancy Result. Do not Refresh the Page.</span></center></div>') 
    	 $.ajax({
-			type:'DELETE',
-			url:'<s:url value="/api/rollbackFancy?id="/>'+id+"&fancyid="+fancyid+"&matchid="+matchId,
-			dataType: "json",
+			type:'POST',
+			url:'<s:url value="/api/rollbackFancy"/>',
+			data: JSON.stringify({id:id,fancyid:fancyid,matchid:matchId}),
 			contentType:"application/json; charset=utf-8",
+			encryptRequest:true,
+			dataType: "json",
 			success: function(jsondata, textStatus, xhr) {
 			$(".loader").fadeOut("slow");
 				showMessage(jsondata.message,jsondata.type,jsondata.title);
 				$("#fancy").html('');
 				$("#fancyResult").html('');
-				getResultList();
+					getResultList(startpage,endpage);
 				fancyList();
 			},
 			complete: function(jsondata,textStatus,xhr) {
@@ -679,7 +686,7 @@
 				showMessage(jsondata.responseJSON.message,jsondata.responseJSON.type,jsondata.responseJSON.title);
 				$("#fancy").html('');
 				$("#fancyResult").html('');
-				getResultList();
+					getResultList(startpage,endpage);
 				fancyList();
 		    } 
 		}); 
@@ -692,7 +699,8 @@
 		        
 		    $.ajax({
 		    					type:'GET',
-		    					url:'<s:url value="api/getMatchBymarketnameforfancy"/>?status='+status,
+		    				url:'<s:url value="api/getMatchBymarketnameforfancy"/>',
+		    				data:{status:status},
 		    					contentType:"application/json; charset=utf-8",
 		    					success: function(jsondata, textStatus, xhr) {
 						
@@ -722,7 +730,8 @@
 		    	if($("#matchid").val()!="-1"){
 		    		$.ajax({
 						type:'GET',
-						url:'<s:url value="/api/getFancyByMatch?matchid="/>'+$("#matchid").val()+"&isactive=true",
+							url:'<s:url value="/api/getFancyByMatch"/>',
+							data:{matchid:$("#matchid").val(),isactive:true},
 						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							if(xhr.status == 200)
@@ -757,8 +766,11 @@
 		      	      if (isConfirm) {		 	
 		      	    	$("#fancy").html('<div class="loader"></div>')
 		      	    	  $.ajax({
-		  		 			type:'DELETE',
-		  		 			url:'<s:url value="/api/suspendFancy?fancyid="/>'+fancyid+"&eventid="+eventid,
+		  		 			type:'POST',
+				  			url:'<s:url value="/api/suspendFancy"/>',
+				  			data: JSON.stringify({fancyid:fancyid,eventid:eventid}),
+				  			encryptRequest:true,
+				  			contentType:"application/json; charset=utf-8",
 		  					success: function(jsondata, textStatus, xhr) {
 		  						showMessage(jsondata.message,jsondata.type,jsondata.title);
 		  						getSuspendedFancy();
@@ -766,7 +778,7 @@
 		  					},
 		  					complete: function(jsondata,textStatus,xhr) {
 		  						showMessage(jsondata.responseJSON.message,jsondata.responseJSON.type,jsondata.responseJSON.title);
-		  						getResultList();
+		  						getResultList(startpage,endpage);
 								fancyList();
 								getSuspendedFancy();
 								$(".loader").fadeOut("slow");
@@ -815,15 +827,18 @@
 			    	      if (isConfirm) {		 	
 			    	    	  $("#fancy").html('<div class="loader"></div>')
 			    	    	  $.ajax({
-					 			type:'PUT',
-					 			url:'<s:url value="/api/rollbackSuspendedFancy?fancyid="/>'+fancyid+"&eventid="+eventid,
+				 			type:'POST',
+									url:'<s:url value="/api/rollbackSuspendedFancy"/>',
+									data: JSON.stringify({fancyid:fancyid,eventid:eventid}),
+									encryptRequest:true,
+									contentType:"application/json; charset=utf-8",
 								success: function(jsondata, textStatus, xhr) {
 									showMessage(jsondata.message,jsondata.type,jsondata.title);
 									$(".loader").fadeOut("slow");
 								},
 								complete: function(jsondata,textStatus,xhr) {
 									showMessage(jsondata.responseJSON.message,jsondata.responseJSON.type,jsondata.responseJSON.title);
-									getResultList();
+									getResultList(startpage,endpage);
 									fancyList();
 									getSuspendedFancy();
 									$(".loader").fadeOut("slow");

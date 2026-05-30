@@ -279,8 +279,10 @@ $(document).ready(function(){
 	 function userList(){
     	
 		 $.ajax({
-			type:'GET',
-			url:'<s:url value="/api/user/${Id}/"/>'+5+"?active=true&type=All&isaccountclosed=false",
+      type:'POST',
+      url:'<s:url value="/api/user"/>',
+      data: JSON.stringify({ parentid: '${Id}', usertype: 5, active: true, type: 'All', isaccountclosed: false }),
+      contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				  $("#userListDivMaster").html('');
 				 var source   = $("#subadminHandler").html();
@@ -307,8 +309,13 @@ $(document).ready(function(){
 
 function headerData(){
 	$.ajax({
-		type:'GET',
-		url:'<s:url value="/api/headerData"/>/'+${parentId}+"/"+${Id},
+    type:'POST',
+    url:'<s:url value="/api/headerData"/>',
+    data:JSON.stringify({
+      parentId:${parentId},
+      id:${Id}
+    }),
+    contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		
 			 console.log(jsondata.creditRef)

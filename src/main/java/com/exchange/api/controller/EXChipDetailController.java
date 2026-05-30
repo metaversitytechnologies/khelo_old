@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
@@ -94,6 +95,17 @@ public class EXChipDetailController {
 
 	}
 
+	@RequestMapping(value = "/getStatementByUser", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getStatementByUserByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("userId") == null || body.get("startDate") == null || body.get("endDate") == null
+				|| body.get("reportType") == null || body.get("childid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return getStatementByUser(String.valueOf(body.get("userId")), String.valueOf(body.get("startDate")),
+				String.valueOf(body.get("endDate")), String.valueOf(body.get("reportType")),
+				String.valueOf(body.get("childid")));
+	}
+
 	@RequestMapping(value = "/getStatementSettlement/{userId}/{startDate}/{endDate}/{childid}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getStatementSettlement(@PathVariable("userId") String userId,
 			@PathVariable("startDate") String startDate, @PathVariable("endDate") String endDate,
@@ -156,6 +168,17 @@ public class EXChipDetailController {
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/getStatementByUserMQuery", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getStatementByUserMQueryByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("userId") == null || body.get("startDate") == null || body.get("endDate") == null
+				|| body.get("reportType") == null || body.get("childid") == null || body.get("pageNo") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return getStatementByUserMQuery(String.valueOf(body.get("userId")), String.valueOf(body.get("startDate")),
+				String.valueOf(body.get("endDate")), String.valueOf(body.get("reportType")),
+				String.valueOf(body.get("childid")), Integer.valueOf(String.valueOf(body.get("pageNo"))));
+	}
+
 	@RequestMapping(value = "/getStatementSettlementMQuery/{userId}/{startDate}/{endDate}/{childid}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getStatementSettlementMQuery(@PathVariable("userId") String userId,
 			@PathVariable("startDate") String startDate, @PathVariable("endDate") String endDate,
@@ -195,6 +218,16 @@ public class EXChipDetailController {
 			}
 		}
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/getStatementSettlementMQuery", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getStatementSettlementMQueryByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("userId") == null || body.get("startDate") == null || body.get("endDate") == null
+				|| body.get("childid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return getStatementSettlementMQuery(String.valueOf(body.get("userId")), String.valueOf(body.get("startDate")),
+				String.valueOf(body.get("endDate")), String.valueOf(body.get("childid")));
 	}
 
 	@RequestMapping(value = "/getStatementSettlementMQueryLedger", method = RequestMethod.GET)

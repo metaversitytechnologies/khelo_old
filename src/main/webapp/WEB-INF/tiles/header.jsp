@@ -286,6 +286,8 @@
       var  userType='${user.usertype}';
 	  var isRefreshingToken = false;
 	  var backgroundRefreshTimer = null;
+	  var tokenBootstrapPromise = null;
+	  var originalJqueryAjax = null;
 
 			function getCookieValue(name) {
 				var cookieString = '; ' + document.cookie;
@@ -294,6 +296,113 @@
 					return parts.pop().split(';').shift();
 				}
 				return '';
+			}
+
+			/* Normalize any URL so that paths like "api/foo" become "/api/foo".
+			   External URLs (http/https with a different origin) are returned unchanged. */
+			function normalizeApiUrl(url) {
+				if (!url || typeof url !== 'string') return url;
+				try {
+					var resolved = new URL(url, window.location.href);
+					if (resolved.origin === window.location.origin) {
+						return resolved.pathname + resolved.search + resolved.hash;
+					}
+				} catch (e) { /* fall through */ }
+				return url;
+			}
+
+			function isExternalAbsoluteUrl(url) {
+				return !!url && /^https?:\/\//i.test(url);
+			}
+
+			function isInternalApiUrl(url) {
+				var normalizedUrl = normalizeApiUrl(url);
+				return !isExternalAbsoluteUrl(normalizedUrl) && !!(normalizedUrl && normalizedUrl.indexOf('/api/') !== -1);
+			}
+
+			function resolveTransportMethod(method, isApiRoute) {
+				var normalizedMethod = (method || 'GET').toUpperCase();
+				if (isApiRoute && normalizedMethod === 'GET') {
+					return 'POST';
+				}
+				return normalizedMethod;
+			}
+
+			function appendDataToUrl(url, data) {
+				if (data == null || data === '') {
+					return url;
+				}
+				var queryString = typeof data === 'string' ? data : $.param(data, true);
+				if (!queryString) {
+					return url;
+				}
+				return url + (url.indexOf('?') === -1 ? '?' : '&') + queryString;
+			}
+
+			function parseQueryString(queryString) {
+				var queryObj = {};
+				if (!queryString) {
+					return queryObj;
+				}
+				var clean = queryString.charAt(0) === '?' ? queryString.substring(1) : queryString;
+				if (!clean) {
+					return queryObj;
+				}
+				clean.split('&').forEach(function(part) {
+					if (!part) return;
+					var idx = part.indexOf('=');
+					var key = idx >= 0 ? part.substring(0, idx) : part;
+					var val = idx >= 0 ? part.substring(idx + 1) : '';
+					if (!key) return;
+					queryObj[decodeURIComponent(key)] = decodeURIComponent(val.replace(/\+/g, ' '));
+				});
+				return queryObj;
+			}
+
+			function splitUrlAndQuery(url) {
+				if (!url) {
+					return { baseUrl: url, queryObj: {} };
+				}
+				var idx = url.indexOf('?');
+				if (idx === -1) {
+					return { baseUrl: url, queryObj: {} };
+				}
+				return {
+					baseUrl: url.substring(0, idx),
+					queryObj: parseQueryString(url.substring(idx + 1))
+				};
+			}
+
+			function toQueryObject(data) {
+				if (data == null) {
+					return {};
+				}
+				if (typeof data === 'string') {
+					return parseQueryString(data);
+				}
+				if ($.isPlainObject(data)) {
+					return data;
+				}
+				return {};
+			}
+
+			function stripInternalSecurityHeaders(headers) {
+				if (!headers) {
+					return {};
+				}
+				delete headers['Authorization'];
+				delete headers['authorization'];
+				delete headers['X-Auth-Token'];
+				delete headers['x-auth-token'];
+				delete headers['X-CSRF-Token'];
+				delete headers['x-csrf-token'];
+				delete headers['X-Encrypted-Request'];
+				delete headers['x-encrypted-request'];
+				delete headers['X-Encrypted-Response'];
+				delete headers['x-encrypted-response'];
+				delete headers['X-Encrypted-Login'];
+				delete headers['x-encrypted-login'];
+				return headers;
 			}
 
 			function createRandomToken() {
@@ -324,13 +433,378 @@
 				return csrfToken;
 			}
 
+			function supportsTransportEncryption() {
+				return !!(window.crypto && window.crypto.subtle && window.TextEncoder && window.TextDecoder);
+			}
+
+			function getStoredJwtToken() {
+				try {
+					return localStorage.getItem('jwtToken') || '';
+				} catch (e) {
+					return '';
+				}
+			}
+
+			async function ensureStoredJwtToken() {
+				var existingToken = getStoredJwtToken();
+				if (existingToken) {
+					return existingToken;
+				}
+
+				if (!tokenBootstrapPromise) {
+					var csrfToken = ensureCsrfToken();
+					tokenBootstrapPromise = fetch('<s:url value="/api/auth/refresh"/>', {
+						method: 'POST',
+						headers: {
+							'Accept': 'application/json',
+							'X-CSRF-Token': csrfToken
+						},
+						credentials: 'same-origin'
+					}).then(async function(response) {
+						var responseData = null;
+						try {
+							responseData = await response.json();
+						} catch (e) {
+							responseData = null;
+						}
+						if (!response.ok) {
+							return '';
+						}
+						var refreshedToken = response.headers.get('X-Auth-Token') || (responseData && responseData.token) || '';
+						if (refreshedToken) {
+							try { localStorage.setItem('jwtToken', refreshedToken); } catch (e) {}
+						}
+						return refreshedToken;
+					}).catch(function() {
+						return '';
+					}).finally(function() {
+						tokenBootstrapPromise = null;
+					});
+				}
+
+				return tokenBootstrapPromise;
+			}
+
+			function bytesToBase64(bytes) {
+				var binary = '';
+				var chunkSize = 0x8000;
+				for (var i = 0; i < bytes.length; i += chunkSize) {
+					var chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+					binary += String.fromCharCode.apply(null, chunk);
+				}
+				return window.btoa(binary);
+			}
+
+			function base64ToBytes(base64) {
+				var binary = window.atob(base64);
+				var bytes = new Uint8Array(binary.length);
+				for (var i = 0; i < binary.length; i++) {
+					bytes[i] = binary.charCodeAt(i);
+				}
+				return bytes;
+			}
+
+			async function importTransportKey(token) {
+				var digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+				var keyBytes = new Uint8Array(digest).slice(0, 16);
+				return window.crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+			}
+
+			async function encryptPayloadWithToken(token, payload) {
+				if (!supportsTransportEncryption() || !token) {
+					return null;
+				}
+				var plaintext = typeof payload === 'string' ? payload : JSON.stringify(payload);
+				var iv = new Uint8Array(12);
+				window.crypto.getRandomValues(iv);
+				var key = await importTransportKey(token);
+				var cipherBuffer = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(plaintext));
+				return bytesToBase64(iv) + '.' + bytesToBase64(new Uint8Array(cipherBuffer));
+			}
+
+			async function decryptPayloadWithToken(token, encryptedPayload) {
+				var parts = encryptedPayload.split('.');
+				if (parts.length !== 2) {
+					throw new Error('Invalid encrypted payload format');
+				}
+				var iv = base64ToBytes(parts[0]);
+				var cipherBytes = base64ToBytes(parts[1]);
+				var key = await importTransportKey(token);
+				var plainBuffer = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, cipherBytes);
+				return JSON.parse(new TextDecoder().decode(plainBuffer));
+			}
+
+			async function secureApiRequest(options) {
+			     
+				if (options.url) { options = $.extend({}, options, { url: normalizeApiUrl(options.url) }); }
+				var isApiRoute = isInternalApiUrl(options.url);
+				var method = (options.method || 'GET').toUpperCase();
+				var transportMethod = resolveTransportMethod(method, isApiRoute);
+				var shouldEncryptRequest = options.encryptRequest === true || (options.encryptRequest !== false && isApiRoute);
+				var shouldEncryptResponse = options.encryptResponse === true || (options.encryptResponse !== false && isApiRoute);
+				var token = await ensureStoredJwtToken();
+				var headers = options.headers ? $.extend({}, options.headers) : {};
+				if (!isApiRoute) {
+					headers = stripInternalSecurityHeaders(headers);
+				}
+				var csrfToken = ensureCsrfToken();
+				var requestPayload = options.data;
+				var body;
+
+				if (isApiRoute && token) {
+					headers['Authorization'] = 'Bearer ' + token;
+					headers['X-Auth-Token'] = token;
+				}
+				if (isApiRoute && method === 'GET') {
+					headers['X-Internal-Method-Override'] = 'GET';
+				}
+				if (isApiRoute && csrfToken) {
+					headers['X-CSRF-Token'] = csrfToken;
+				}
+				headers['Accept'] = 'application/json';
+
+				if (isApiRoute) {
+					var split = splitUrlAndQuery(options.url);
+					var urlQuery = split.queryObj || {};
+					options = $.extend({}, options, {
+						url: split.baseUrl
+					});
+
+					if (method === 'GET') {
+						var mergedQuery = $.extend({}, urlQuery, toQueryObject(requestPayload));
+						requestPayload = { __transportQuery: mergedQuery };
+						options = $.extend({}, options, { data: null });
+					} else if (!$.isEmptyObject(urlQuery)) {
+						var payloadObject = $.isPlainObject(requestPayload)
+							? $.extend({}, requestPayload)
+							: toQueryObject(requestPayload);
+						payloadObject.__transportQuery = $.extend({}, urlQuery, payloadObject.__transportQuery || {});
+						requestPayload = payloadObject;
+						options = $.extend({}, options, { data: requestPayload });
+					}
+				}
+
+				if (options.data != null) {
+					headers['Content-Type'] = 'application/json; charset=utf-8';
+					if (shouldEncryptRequest && supportsTransportEncryption() && token) {
+						headers['X-Encrypted-Request'] = '1';
+						body = JSON.stringify({ payload: await encryptPayloadWithToken(token, options.data) });
+					} else {
+						body = typeof options.data === 'string' ? options.data : JSON.stringify(options.data);
+					}
+				}
+
+				// For internal GET routes transported as POST, always send a payload body too.
+				if (isApiRoute && method === 'GET' && transportMethod === 'POST' && body == null) {
+					headers['Content-Type'] = 'application/json; charset=utf-8';
+					var payloadSource = requestPayload != null ? requestPayload : {};
+					if (shouldEncryptRequest && supportsTransportEncryption() && token) {
+						headers['X-Encrypted-Request'] = '1';
+						body = JSON.stringify({ payload: await encryptPayloadWithToken(token, payloadSource) });
+					} else {
+						body = typeof payloadSource === 'string' ? payloadSource : JSON.stringify(payloadSource);
+					}
+				}
+
+				if (shouldEncryptResponse && supportsTransportEncryption() && token) {
+					headers['X-Encrypted-Response'] = '1';
+				}
+
+				var response = await fetch(options.url, {
+					method: transportMethod,
+					headers: headers,
+					body: body,
+					credentials: 'same-origin'
+				});
+
+				if (response.status === 401 && isApiRoute && !options._retry
+						&& options.url.indexOf('/api/loginadmin') === -1
+						&& options.url.indexOf('/api/auth/refresh') === -1) {
+					if (refreshAccessTokenSync()) {
+						return secureApiRequest($.extend({}, options, { _retry: true }));
+					}
+					try {
+						localStorage.removeItem('jwtToken');
+					} catch (e) {}
+					window.location.replace('<s:url value="/adminlogin"/>');
+					return {
+						status: response.status,
+						data: null,
+						headers: response.headers
+					};
+				}
+
+				var responseText = await response.text();
+				var responseData = null;
+				if (responseText) {
+					try {
+						responseData = JSON.parse(responseText);
+					} catch (e) {
+						responseData = responseText;
+					}
+				}
+				if (shouldEncryptResponse && supportsTransportEncryption() && token && responseData && responseData.encrypted === true && responseData.payload) {
+					responseData = await decryptPayloadWithToken(token, responseData.payload);
+				}
+				return {
+					status: response.status,
+					data: responseData,
+					headers: response.headers
+				};
+			}
+
+			function canUseSecureAjaxBridge(options) {
+				if (!options || !options.url) { return false; }
+				options.url = normalizeApiUrl(options.url);
+				if (!isInternalApiUrl(options.url)) {
+					return false;
+				}
+				if (options.async === false || options.dataType === 'jsonp' || options.dataType === 'script') {
+					return false;
+				}
+				if (options.contentType === false || options.processData === false) {
+					return false;
+				}
+				if (typeof FormData !== 'undefined' && options.data instanceof FormData) {
+					return false;
+				}
+				if (typeof Blob !== 'undefined' && options.data instanceof Blob) {
+					return false;
+				}
+				return true;
+			}
+
+			function createLegacyLikeXhr(result) {
+				return {
+					status: result.status,
+					responseJSON: result.data,
+					responseText: typeof result.data === 'string' ? result.data : JSON.stringify(result.data || {}),
+					getResponseHeader: function(name) {
+						return result.headers ? result.headers.get(name) : null;
+					}
+				};
+			}
+
+			function installSecureAjaxBridge() {
+				if (!window.jQuery || !$.ajax || $.ajax.__secureBridgeInstalled) {
+					return;
+				}
+
+				originalJqueryAjax = $.ajax.bind($);
+				var bridgedAjax = function(urlOrOptions, maybeOptions) {
+					var options = {};
+					if (typeof urlOrOptions === 'string') {
+						options = $.extend(true, {}, maybeOptions || {}, { url: urlOrOptions });
+					} else {
+						options = $.extend(true, {}, urlOrOptions || {});
+					}
+
+					if (!canUseSecureAjaxBridge(options)) {
+						return originalJqueryAjax(options);
+					}
+
+					var deferred = $.Deferred();
+					secureApiRequest({
+						method: options.type || options.method || 'GET',
+						url: options.url,
+						data: options.data,
+						headers: options.headers,
+						encryptRequest: options.encryptRequest,
+						encryptResponse: options.encryptResponse
+					}).then(function(result) {
+						var xhrLike = createLegacyLikeXhr(result);
+						var ok = result.status >= 200 && result.status < 300;
+						if (ok) {
+							if (typeof options.success === 'function') {
+								options.success(result.data, 'success', xhrLike);
+							}
+							deferred.resolve(result.data, 'success', xhrLike);
+						} else {
+							if (typeof options.error === 'function') {
+								options.error(xhrLike, 'error', result.data && result.data.message ? result.data.message : 'Request failed');
+							}
+							deferred.reject(xhrLike, 'error', result.data && result.data.message ? result.data.message : 'Request failed');
+						}
+						if (typeof options.complete === 'function') {
+							options.complete(xhrLike, ok ? 'success' : 'error');
+						}
+					}).catch(function(error) {
+						var xhrLike = { status: 0, responseJSON: null, responseText: '', getResponseHeader: function() { return null; } };
+						if (typeof options.error === 'function') {
+							options.error(xhrLike, 'error', error && error.message ? error.message : 'Request failed');
+						}
+						if (typeof options.complete === 'function') {
+							options.complete(xhrLike, 'error');
+						}
+						deferred.reject(xhrLike, 'error', error && error.message ? error.message : 'Request failed');
+					});
+
+					return deferred.promise();
+				};
+
+				bridgedAjax.__secureBridgeInstalled = true;
+				$.ajax = bridgedAjax;
+			}
+
+			installSecureAjaxBridge();
+
+			// ── Activity-based session management ──────────────────────────────
+			// Track user activity; refresh token only when active.
+			// If inactive for 1 hour → auto logout on next check.
+			var INACTIVITY_LIMIT_MS = 60 * 60 * 1000; // 1 hour
+			var TOKEN_REFRESH_INTERVAL_MS = 2 * 60 * 1000; // every 2 min
+
+			function updateLastActivity() {
+				try { localStorage.setItem('_lastActivity', String(Date.now())); } catch (e) {}
+			}
+
+			function getLastActivity() {
+				try { return parseInt(localStorage.getItem('_lastActivity') || '0', 10); } catch (e) { return 0; }
+			}
+
+			function isUserActive() {
+				var last = getLastActivity();
+				return last > 0 && (Date.now() - last) < INACTIVITY_LIMIT_MS;
+			}
+
+			// Record activity on any user interaction
+			['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function(evt) {
+				document.addEventListener(evt, updateLastActivity, { passive: true, capture: true });
+			});
+			updateLastActivity(); // mark active on page load
+
+			// Periodic check: refresh if active, logout if inactive
+			setInterval(function() {
+				if (!getStoredJwtToken()) { return; } // already logged out
+				if (isUserActive()) {
+					refreshAccessTokenInBackground();
+				} else {
+					// Inactive for >= 1 hour → logout
+					try { localStorage.removeItem('jwtToken'); } catch (e) {}
+					try { localStorage.removeItem('_lastActivity'); } catch (e) {}
+					window.location.replace('<s:url value="/adminlogin"/>');
+				}
+			}, TOKEN_REFRESH_INTERVAL_MS);
+			// ────────────────────────────────────────────────────────────────────
+
 			function refreshAccessTokenSync() {
 				if (isRefreshingToken) {
-					return false;
+					// Wait for in-flight refresh to finish (up to 5s)
+					var waited = 0;
+					while (isRefreshingToken && waited < 5000) {
+						var xhr = new XMLHttpRequest();
+						xhr.open('GET', 'data:,', false); // 50ms sync sleep
+						try { xhr.timeout = 50; xhr.send(); } catch(e) {}
+						waited += 50;
+					}
+					// After waiting, check if token was refreshed
+					var t = '';
+					try { t = localStorage.getItem('jwtToken') || ''; } catch(e) {}
+					return !!t;
 				}
 				isRefreshingToken = true;
 				var refreshed = false;
-				$.ajax({
+				(originalJqueryAjax || $.ajax)({
 					type: 'POST',
 					url: '<s:url value="/api/auth/refresh"/>',
 					async: false,
@@ -350,7 +824,7 @@
 					return;
 				}
 				isRefreshingToken = true;
-				$.ajax({
+				(originalJqueryAjax || $.ajax)({
 					type: 'POST',
 					url: '<s:url value="/api/auth/refresh"/>',
 					success: function(jsondata, textStatus, xhr) {
@@ -371,25 +845,39 @@
 			$.ajaxPrefilter(function(options, originalOptions, jqXHR) {
 				var token = '';
 				var csrfToken = '';
+				var originalMethod = (options.type || options.method || 'GET').toUpperCase();
 				try {
 					token = localStorage.getItem('jwtToken') || '';
 				} catch (e) {}
 				csrfToken = ensureCsrfToken();
 
 				options._originalOptions = originalOptions;
+				if (options.url) { options.url = normalizeApiUrl(options.url); }
+				var isApiRoute = isInternalApiUrl(options.url);
 
-				if (token) {
+				if (isApiRoute && token) {
 					jqXHR.setRequestHeader('Authorization', 'Bearer ' + token);
 					jqXHR.setRequestHeader('X-Auth-Token', token);
 				}
+				if (isApiRoute && originalMethod === 'GET') {
+					var split = splitUrlAndQuery(options.url);
+					var mergedQuery = $.extend({}, split.queryObj, toQueryObject(options.data));
+					options.url = split.baseUrl;
+					options.data = JSON.stringify({ __transportQuery: mergedQuery });
+					options.contentType = 'application/json; charset=utf-8';
+					options.processData = false;
+					options.type = 'POST';
+					options.method = 'POST';
+					jqXHR.setRequestHeader('X-Internal-Method-Override', 'GET');
+				}
 
-				if (options.url && options.url.indexOf('/api/') !== -1 && csrfToken) {
+				if (isApiRoute && csrfToken) {
 					jqXHR.setRequestHeader('X-CSRF-Token', csrfToken);
 				}
 			});
 
 			$(document).ajaxError(function(event, jqXHR, settings) {
-				if (!settings || !settings.url || settings.url.indexOf('/api/') === -1) {
+				if (!settings || !settings.url || !isInternalApiUrl(settings.url)) {
 					return;
 				}
 				if (settings.url.indexOf('/api/loginadmin') !== -1 || settings.url.indexOf('/api/auth/refresh') !== -1) {
@@ -409,12 +897,12 @@
 
 				var retryOptions = $.extend(true, {}, settings);
 				retryOptions._retry = true;
-				$.ajax(retryOptions);
+				(originalJqueryAjax || $.ajax)(retryOptions);
 			});
     //  console.log("logo==>"+${appName})
      
       $("#logo").html('${appName}')
-       $(document).ready(function(){
+      $(document).ready(function(){
 	//	leftMenu();
 	
 	 $(".fa-arrow-circle-o-down").click(function(){
@@ -477,42 +965,38 @@
             });
        }
         
-        function selfLogoutAdmin(id) {
-       		$.ajax({
-       			url:'<s:url value="/api/logout?id="/>'+id,
-      			success: function(jsondata, textStatus, xhr) {
-      				if(xhr.status == 200){
-						try { localStorage.removeItem('jwtToken'); } catch (e) {}
-     	  				location.replace("<s:url value="/admin"/>")	  					
-      				}
-        		}
-        	});
-        }
-        function getMessage(){
-     	   $.ajax({
-  				type:'GET',
-  				url:'<s:url value="/api/getMessage"/>?msgtype=O',
-  				contentType:"application/json; charset=utf-8",
-  				success: function(jsondata, textStatus, xhr) 
-  				{
-  					if(xhr.status == 200){
-  					
-  						
-  					//	$("#message_marquee").append('<i style="font-weight: normal;">'+jsondata.message+' </i>');
-  						if(userType == 6){
-  	  						$("#message_marquee").append('<i style="font-weight: normal;">Sabhi se anurodh hai kripya apna settlemt  jalti se jaldi Krva le nhi to unki id band kr di jayegei. diye gere numbers se sampark  kre. 74153 84638,+1 (716) 815-6061</i>')
-    						}else{
-    							$("#message_marquee").append('<i style="font-weight: normal;">'+jsondata.message+' </i>');
-        						}
-  	  						
-  				}
-  				},
-  				complete: function(jsondata,textStatus,xhr) {
-  					//showMessage(jsondata.responseJSON.message,jsondata.responseJSON.type,jsondata.responseJSON.title);
-  					 
-  			    }
-  			});
-  		} 
+		async function selfLogoutAdmin(id) {
+			try {
+				var result = await secureApiRequest({
+					method: 'GET',
+					url: '<s:url value="/api/logout?id="/>' + id
+				});
+				if (result.status === 200) {
+					try { localStorage.removeItem('jwtToken'); } catch (e) {}
+					location.replace('<s:url value="/admin"/>');
+				}
+			} catch (e) {
+				console.log('selfLogoutAdmin failed', e);
+			}
+		}
+		async function getMessage(){
+			try {
+				var result = await secureApiRequest({
+					method:'GET',
+					url:'<s:url value="/api/getMessage"/>?msgtype=O'
+				});
+				var jsondata = result.data || {};
+				if (result.status === 200) {
+					if (userType == 6) {
+						$("#message_marquee").append('<i style="font-weight: normal;">Sabhi se anurodh hai kripya apna settlemt  jalti se jaldi Krva le nhi to unki id band kr di jayegei. diye gere numbers se sampark  kre. 74153 84638,+1 (716) 815-6061</i>');
+					} else {
+						$("#message_marquee").append('<i style="font-weight: normal;">' + (jsondata.message || '') + ' </i>');
+					}
+				}
+			} catch (e) {
+				console.log('getMessage failed', e);
+			}
+		} 
         
   function chipDepositeModal(childId,parentId){
             
@@ -526,104 +1010,116 @@
             headerData();
        }
   
-  function depositeChipSelf(){
+async function depositeChipSelf(){
 
 	  var $valid = $("#self_chip_deposite").valid();
 		if($valid){
 			  var data ={
-		 			  userid:'${user.userid}',
-		 			  parentPassword :$("#adminPassword").val(),
-		 			 chips :$("#newadminBalance").val()
-		 	  }
-		    	$.ajax({
-						type:'POST',
-						url:'<s:url value="/api/addChipToAdmin"/>',
-						data: JSON.stringify(data),
-						dataType: "json",
-						contentType:"application/json; charset=utf-8",
-						success: function(jsondata, textStatus, xhr) 
-						{
-						 	showMessage(jsondata.message,jsondata.type,jsondata.title);
-							 $(".self_chip_deposite_Popup").removeClass("active");
-							  document.getElementById("self_chip_deposite").reset();
-							  headerData();
-						},
-						complete: function(jsondata,textStatus,xhr) {
-							showMessage(jsondata.responseJSON.message,jsondata.responseJSON.type,jsondata.responseJSON.title);
-							
-					    }
-				});
+	 				  userid:'${user.userid}',
+	 				  parentPassword :$("#adminPassword").val(),
+	 				 chips :$("#newadminBalance").val()
+	 		  };
+			  try {
+				  var result = await secureApiRequest({
+					  method:'POST',
+					  url:'<s:url value="/api/addChipToAdmin"/>',
+					  data:data,
+					  encryptRequest:true,
+					  encryptResponse:true
+				  });
+				  var jsondata = result.data || {};
+				  if (jsondata.message && jsondata.type && jsondata.title) {
+					  showMessage(jsondata.message,jsondata.type,jsondata.title);
+				  }
+				  if (result.status === 200 && jsondata.type === 'success') {
+					  $(".self_chip_deposite_Popup").removeClass("active");
+					  document.getElementById("self_chip_deposite").reset();
+					  headerData();
+				  }
+			  } catch (e) {
+				  showMessage('Unable to process request','error','Oops...');
+			  }
 			}
 	  	
 	 	
    }
   
-  function headerData(){
-  	$.ajax({
-			type:'GET',
-			url:'<s:url value="/api/headerData"/>/'+${user.parentid}+"/"+${user.id}+"/",
-			success: function(jsondata, textStatus, xhr) {
-			
-				 console.log(jsondata.creditRef)
-				 $("#creditref").html(jsondata.creditRef)
-				  $("#totalmassterbalance").html(jsondata.totalMasterBalance)
-				   $("#totalmassterbalance").html(jsondata.totalMasterBalance)
-				    $("#availablebalance").html(jsondata.availableBalance)
-				     $("#uplinebalance").html(jsondata.uplineAmount)
-				     //  $("#downlineavailabebal").html(jsondata.downlineavailableBalance)
-				        $("#downlinecreditref").html(jsondata.downlinecreditRef)
-				         $("#downlineWithProfitLoss").html(jsondata.downlineWithProfitLoss)
-				          $("#myProfitLoss").html(jsondata.myProfitLoss);
-				            $("#availableBalanceWithPnl").html(jsondata.availableBalanceWithPnl);
-				 			$("#downlinecreditRef").html(jsondata.downlinecreditRef);
-				 			$("#avaltodistribute").html(',(Aval Balance :'+jsondata.availableBalance+')');
-				 			$("#currentadminBalance").val(jsondata.availableBalanceWithPnl);
-				 
-			}
-  	
-  	});
+  async function headerData(){
+  	try {
+  		var result = await secureApiRequest({
+			method:'POST',
+			url:'<s:url value="/api/headerData"/>',
+			data:{
+				parentId:'${user.parentid}',
+				id:'${user.id}'
+			},
+			encryptRequest:true,
+			encryptResponse:true
+		});
+		var jsondata = result.data;
+		if (result.status === 200 && jsondata) {
+			 console.log(jsondata.creditRef);
+			 $("#creditref").html(jsondata.creditRef);
+			 $("#totalmassterbalance").html(jsondata.totalMasterBalance);
+			 $("#totalmassterbalance").html(jsondata.totalMasterBalance);
+			 $("#availablebalance").html(jsondata.availableBalance);
+			 $("#uplinebalance").html(jsondata.uplineAmount);
+			 $("#downlinecreditref").html(jsondata.downlinecreditRef);
+			 $("#downlineWithProfitLoss").html(jsondata.downlineWithProfitLoss);
+			 $("#myProfitLoss").html(jsondata.myProfitLoss);
+			 $("#availableBalanceWithPnl").html(jsondata.availableBalanceWithPnl);
+			 $("#downlinecreditRef").html(jsondata.downlinecreditRef);
+			 $("#avaltodistribute").html(',(Aval Balance :'+jsondata.availableBalance+')');
+			 $("#currentadminBalance").val(jsondata.availableBalanceWithPnl);
+		}
+  	} catch (e) {
+  		console.log('headerData failed', e);
+  	}
   }
 
-  function logoutUser()
+  async function logoutUser()
   { 
- 		$.ajax({
- 			url:'<s:url value="/api/checklogoutUser"/>',
-			success: function(jsondata, textStatus, xhr) {
-
-				if(xhr.status == 200){
-					location.replace("<s:url value="/"/>")	  					
-				}
-				
-  		}
-  	});
+		try {
+			var result = await secureApiRequest({
+				method:'GET',
+				url:'<s:url value="/api/checklogoutUser"/>'
+			});
+			if (result.status === 200) {
+				location.replace("<s:url value="/"/>");
+			}
+		} catch (e) {
+			console.log('logoutUser failed', e);
+		}
   } 
   
-  function checklogoutUserNew()
+  async function checklogoutUserNew()
   { 
- 		$.ajax({
- 			url:'<s:url value="/api/checklogoutUserNew/${user.id}"/>',
-			success: function(jsondata, textStatus, xhr) {
-
-				if(xhr.status == 204){
-					location.replace("<s:url value="/"/>")	  					
-				}
-				
-  		}
-  	});
+		try {
+			var result = await secureApiRequest({
+				method:'GET',
+				url:'<s:url value="/api/checklogoutUserNew/${user.id}"/>'
+			});
+			if (result.status === 204) {
+				location.replace("<s:url value="/"/>");
+			}
+		} catch (e) {
+			console.log('checklogoutUserNew failed', e);
+		}
   } 
 
-  function findSportByTypeAndStatus() { 
- 		$.ajax({
- 			url:'<s:url value="/api/findSportByTypeAndStatus"/>',
-			success: function(jsondata, textStatus, xhr) {
-
-				$.each(jsondata, function(key,value){
-					 $('#livemarket').append('<li><a href="<s:url value="/casino/'+value.sportId+'"/>">'+value.name+'</a></li>');
-					 
-				 });
-				
-  		}
-  	});
+  async function findSportByTypeAndStatus() { 
+		try {
+			var result = await secureApiRequest({
+				method:'GET',
+				url:'<s:url value="/api/findSportByTypeAndStatus"/>'
+			});
+			var jsondata = result.data || [];
+			$.each(jsondata, function(key,value){
+				 $('#livemarket').append('<li><a href="<s:url value="/casino/'+value.sportId+'"/>">'+value.name+'</a></li>');
+			});
+		} catch (e) {
+			console.log('findSportByTypeAndStatus failed', e);
+		}
   } 
   setInterval(function (){ 
    if(userType != 4){
@@ -640,32 +1136,24 @@
 	 
 	}, 10000);
 */
-  function getAddminBet(){		    	
-	    
-		$
-		$.ajax({
-			type:'GET',
-			url:betlist_base_url+"/api/getAddminBetCasino/${eventid}/${user.usertype}/${user.id}",
-			success: function(jsondata, textStatus, xhr) {
-				if(xhr.status == 200)
-				{ 
-	      			
-	      			    $("#matchedCount").val(jsondata.betscount); 
-	      		 	    $("#matched-betsCount").text("Matched-Bets("+jsondata.betscount+")");
-	      			
-	      			   $("#match-bet").html('')
-	      			   var source   = $("#matchedBetsHandler").html();
-	      		   	   var template = Handlebars.compile(source);
-	      			   $("#match-bet").append( template({data:jsondata.bets}) );
-
-
-				  	    
-				}
-		},
-		complete: function(jsondata,textStatus,xhr) {
-		
-	    } 
-	});
+  async function getAddminBet(){		    	
+		try {
+			var result = await secureApiRequest({
+				method:'GET',
+				url:betlist_base_url+"/api/getAddminBetCasino/${eventid}/${user.usertype}/${user.id}"
+			});
+			var jsondata = result.data || {};
+			if (result.status === 200) {
+				$("#matchedCount").val(jsondata.betscount);
+				$("#matched-betsCount").text("Matched-Bets(" + jsondata.betscount + ")");
+				$("#match-bet").html('');
+				var source = $("#matchedBetsHandler").html();
+				var template = Handlebars.compile(source);
+				$("#match-bet").append(template({ data: jsondata.bets }));
+			}
+		} catch (e) {
+			console.log('getAddminBet failed', e);
+		}
 	}	
 
 

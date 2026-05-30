@@ -97,8 +97,12 @@
   	    }).then(function(isConfirm) {
   	      if (isConfirm) {		 	
 		 		$.ajax({
-		 			type:'PUT',
-		 			url:'<s:url value="/api/rollbackUser/"/>'+id,
+		 			type:'POST',
+		 			url:'<s:url value="/api/rollbackUser"/>',
+		 			data: JSON.stringify({id:id}),
+		 			encryptRequest:true,
+		 			dataType: "json",
+		 			contentType:"application/json; charset=utf-8",
 					success: function(jsondata, textStatus, xhr) {
 						showMessage(jsondata.message,jsondata.type,jsondata.title);
 						

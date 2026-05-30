@@ -433,7 +433,8 @@
         	     	$.ajax({
         	    	
         				type:'GET',
-        				url:'<s:url value="/api/getSecondaryBalanceById?id="/>'+'${creatuser.id}',
+						url:'<s:url value="/api/getSecondaryBalanceById"/>',
+						data:{id:'${creatuser.id}'},
         				contentType:"application/json; charset=utf-8",
         				success: function(jsondata, textStatus, xhr) 
         				{

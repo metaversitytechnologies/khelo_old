@@ -701,7 +701,8 @@
 	    	$.ajax({
 	    	
 				type:'GET',
-				url:'<s:url value="/api/getSecondaryBalanceById?id="/>'+'${user.id}',
+				url:'<s:url value="/api/getSecondaryBalanceById"/>',
+				data:{id:'${user.id}'},
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) 
 				{
@@ -782,7 +783,9 @@
 	    	$.ajax({
 	    	
 				type:'GET',
-				url:'<s:url value="/api/checkUserId?userId="/>'+userId,
+				url:'<s:url value="/api/checkUserId"/>',
+				data: JSON.stringify({userId:userId}),
+				contentType:"application/json; charset=utf-8",
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) 
 				{
@@ -809,8 +812,9 @@
         	var i=0;
     	 	 $.ajax({
     	   	 
-    				type:'GET',
-    				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=minbet',
+					type:'POST',
+					url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+					data: JSON.stringify({type:'minbet'}),
     				contentType:"application/json; charset=utf-8",
     				success: function(jsondata, textStatus, xhr) {
     					
@@ -833,8 +837,9 @@
         	var i=0;
     	 	 $.ajax({
     	   	 
-    				type:'GET',
-    				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=maxbet',
+					type:'POST',
+					url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+					data: JSON.stringify({type:'maxbet'}),
     				contentType:"application/json; charset=utf-8",
     				success: function(jsondata, textStatus, xhr) {
     					
@@ -856,8 +861,9 @@
         	var i=0;
     	 	 $.ajax({
     	   	 
-    				type:'GET',
-    				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=betdelay',
+					type:'POST',
+					url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+					data: JSON.stringify({type:'betdelay'}),
     				contentType:"application/json; charset=utf-8",
     				success: function(jsondata, textStatus, xhr) {
     					

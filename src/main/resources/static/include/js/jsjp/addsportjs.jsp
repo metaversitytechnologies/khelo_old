@@ -87,9 +87,10 @@ function addSport(id){
    	    }).then(function(isConfirm) {
    	      if (isConfirm) { 	
    	    	 $.ajax({
-   					type:'PUT',
+   					type:'POST',
    					url:base_url+"betexch/v0/api/updateSport/",
    					data: JSON.stringify(data),
+   					encryptRequest:true,
    					dataType: "json",
    					contentType:"application/json; charset=utf-8",
    					success: function(jsondata, textStatus, xhr) {

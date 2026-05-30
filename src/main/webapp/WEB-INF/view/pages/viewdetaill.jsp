@@ -59,7 +59,8 @@
   		   	
       	$.ajax({
   			type:'GET',
-  			url:'<s:url value="api/viewDetail?userId="/>'+userId,
+  			url:'<s:url value="/api/viewDetail"/>',
+  			data:{userId:userId},
   			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) 
   			{

@@ -287,9 +287,10 @@
 	    }).then(function(isConfirm) {
 	      if (isConfirm) { 	
 	    	 $.ajax({
-					type:'PUT',
+					type:'POST',
 					url:'<s:url value="api/updateMarketBySubadmin"/>',
 					data: JSON.stringify(data),
+					encryptRequest:true,
 					dataType: "json",
 					contentType:"application/json; charset=utf-8",
 					success: function(jsondata, textStatus, xhr) {
@@ -343,7 +344,8 @@ function findMarketByStatus(){
 	   $("#subadminfancyList").show();
    	$.ajax({
 			type:'GET',
-			url:'<s:url value="/api/findFancyByEventId?eventid="/>'+eventid,
+			url:'<s:url value="/api/findFancyByEventId"/>',
+			data:{eventid:eventid},
 			success: function(jsondata, textStatus, xhr) {
 			{
 				if(xhr.status == 200)
@@ -367,7 +369,8 @@ function findMarketByStatus(){
 		
 		 $.ajax({
 				type:'GET',
-				url:'<s:url value="api/findFancyByStatusForSubAdmin?eventid="/>'+eventid,
+				url:'<s:url value="/api/findFancyByStatusForSubAdmin"/>',
+				data:{eventid:eventid},
 				success: function(jsondata, textStatus, xhr) {
 				{
 					if(xhr.status == 200)
@@ -405,8 +408,10 @@ function findMarketByStatus(){
 	    }).then(function(isConfirm) {
 	      if (isConfirm) { 		 	
 	    	 $.ajax({
-					type:'PUT',
-					url:'<s:url value="api/updateFancyBySubadmin"/>?fancyid='+fancyid,
+					type:'POST',
+					url:'<s:url value="api/updateFancyBySubadmin"/>',
+					data: JSON.stringify({fancyid:fancyid}),
+					encryptRequest:true,
 					dataType: "json",
 					contentType:"application/json; charset=utf-8",
 					success: function(jsondata, textStatus, xhr) {
@@ -440,9 +445,10 @@ function findMarketByStatus(){
 	    }).then(function(isConfirm) {
 	      if (isConfirm) { 	
 	    	 $.ajax({
-					type:'PUT',
-					url:'<s:url value="api/updateFancyBySubadmin"/>?fancyid='+fancyid,
+					type:'POST',
+					url:'<s:url value="api/updateFancyBySubadmin"/>',
 					data: JSON.stringify(data),
+					encryptRequest:true,
 					dataType: "json",
 					contentType:"application/json; charset=utf-8",
 					success: function(jsondata, textStatus, xhr) {

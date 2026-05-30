@@ -76,8 +76,11 @@
            	$.when(
              
           	 $.ajax({
-       				type:'GET',
-       				url:'<s:url value="api/getSeries/"/>'+sportid,
+				type:'POST',
+				url:'<s:url value="/api/getSeries"/>',
+				data: JSON.stringify({sportId:sportid}),
+				dataType: "json",
+				contentType:"application/json; charset=utf-8",
        				success: function(jsondata, textStatus, xhr) {
        				{
        					if(xhr.status == 200)
@@ -171,9 +174,10 @@
     	    	  $("#page-wrapper").append('<div class="loader"></div>') 
     	    	
     	    	 $.ajax({
-    					type:'PUT',
+    					type:'POST',
     					url:'<s:url value="api/updateSeries"/>',
     					data: JSON.stringify(data),
+    					encryptRequest:true,
     					dataType: "json",
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {

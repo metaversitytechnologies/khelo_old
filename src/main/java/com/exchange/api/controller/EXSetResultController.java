@@ -1,6 +1,7 @@
 package com.exchange.api.controller;
 
 import java.text.DecimalFormat;
+import java.util.HashMap;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -223,11 +224,20 @@ public class EXSetResultController {
 	   
 	    
 	    @RequestMapping(value = "/setFancyResult", method = RequestMethod.POST ,consumes="application/json")
-	    public  ResponseEntity<Object> setFancyResult(@Valid @RequestBody ExFancyResult result) throws Exception 
+	    public  ResponseEntity<Object> setFancyResult(@RequestBody String rawBody) throws Exception 
 	    {
 			ResponseBean responseBean = new ResponseBean();
 			SimpleDateFormat dateFormater = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 			HttpHeaders headers = new HttpHeaders();
+
+			com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+			ExFancyResult result;
+			try {
+				HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+				result = mapper.convertValue(body, ExFancyResult.class);
+			} catch (Exception e) {
+				result = mapper.readValue(rawBody, ExFancyResult.class);
+			}
 		 
 			
 			EXUser usersession =com.exchange.security.AuthContext.getCurrentUser();
@@ -273,7 +283,7 @@ public class EXSetResultController {
   	}
 	    	
 	    	
-	    	return new ResponseEntity<Object>(responseBean,HttpStatus.BAD_REQUEST);
+	    	return new ResponseEntity<Object>(responseBean,HttpStatus.OK);
 	    	
 	    	
 	    } 
@@ -387,35 +397,32 @@ public class EXSetResultController {
 	   
 	    
 
-	    @RequestMapping(value = "/rollbackFancy", method = RequestMethod.DELETE ,consumes="application/json")
-	    public  ResponseEntity<Object> rollbackFancy(@RequestParam(name = "id",required = true) Integer id,@RequestParam(name = "fancyid",required = true) String fancyid,@RequestParam(name = "matchid",required = true) Integer matchid) throws Exception
+@RequestMapping(value = "/rollbackFancy", method = RequestMethod.POST, consumes = "application/json")
+	    public ResponseEntity<Object> rollbackFancy(@RequestBody String rawBody) throws Exception
 	    {
-			
-	    	ResponseBean responseBean = new ResponseBean();
-	    	 ArrayList<ExMatchOddsBet> betsList = new ArrayList<>();
-	    	 
-	 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
-	    	 
-	    	/* MarketResult bean = marketResultRepository.findByMatchid(matchid);
-	    	 if(bean != null){*/
-
-	 		if(usersession!=null) {
-	 			 MatchFancy mf = fancyRepository.findByFancyid(fancyid);
-	 			 if (null != mf) {
-	 				
-	 				
-	 				if (adminResultService.fancyRollback(fancyid)) {
-	 					responseBean.setType("success");
-	 					responseBean.setMessage("Fancy rollback Created");
-	 					responseBean.setTitle("success");
-	 				} 
-	 			 }
-		    	   
-	 		}
-	    	   
-	    	 
-	    	
-	    	    return new ResponseEntity<Object>(responseBean,HttpStatus.OK);
+			ResponseBean responseBean = new ResponseBean();
+			responseBean.setType("error");
+			responseBean.setMessage("Something went wrong");
+			responseBean.setTitle("Oops...");
+			try {
+				HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+				if (body == null) return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+				String fancyid = String.valueOf(body.get("fancyid"));
+				EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+				if (usersession != null) {
+					MatchFancy mf = fancyRepository.findByFancyid(fancyid);
+					if (null != mf) {
+						if (adminResultService.fancyRollback(fancyid)) {
+							responseBean.setType("success");
+							responseBean.setMessage("Fancy rollback Created");
+							responseBean.setTitle("success");
+						}
+					}
+				}
+			} catch (Exception e) {
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+			}
+	    	    return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	    } 
 	    
 	    
@@ -543,4 +550,43 @@ public class EXSetResultController {
 		
 		@Autowired
 		AdminResultService adminResultService;
+
+	@Autowired
+	com.exchange.security.JwtTokenUtil jwtTokenUtil;
+
+	@Autowired
+	com.exchange.security.TransportEncryptionService transportEncryptionService;
+
+	private HashMap<String, Object> parseAndDecryptPayload(String rawBody) throws Exception {
+		String authorization = request.getHeader("Authorization");
+		String token = null;
+		if (authorization != null && authorization.startsWith("Bearer ")) {
+			token = authorization.substring(7).trim();
+		}
+		if (token == null || token.isBlank()) {
+			String xAuth = request.getHeader("X-Auth-Token");
+			if (xAuth != null && !xAuth.isBlank()) token = xAuth.trim();
+		}
+		if (token == null || token.isBlank()) {
+			javax.servlet.http.Cookie[] cookies = request.getCookies();
+			if (cookies != null) {
+				for (javax.servlet.http.Cookie c : cookies) {
+					if ("jwtToken".equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
+						token = c.getValue().trim();
+						break;
+					}
+				}
+			}
+		}
+		if (token == null || token.isBlank()) throw new Exception("Missing or invalid JWT token");
+		if (!jwtTokenUtil.validateToken(token)) throw new Exception("Invalid JWT token");
+		com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+		if ("1".equals(request.getHeader("X-Encrypted-Request"))) {
+			HashMap<String, String> encryptedBody = mapper.readValue(rawBody, HashMap.class);
+			String decryptedJson = transportEncryptionService.decryptForToken(token, encryptedBody.get("payload"));
+			return mapper.readValue(decryptedJson, HashMap.class);
+		} else {
+			return mapper.readValue(rawBody, HashMap.class);
+		}
+	}
 }

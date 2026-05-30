@@ -163,7 +163,8 @@ var childid =-1;
  function AddBetCountUser() {
  	$.ajax({
  		type:'POST',
- 		url:'<s:url value="api/AddBetCountUser/"/>'+$("#clientlist").val(),
+ 		url:'<s:url value="/api/AddBetCountUser"/>',
+ 		data:{userid:$("#clientlist").val()},
  		success: function(jsondata, textStatus, xhr) 
  		{
  			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -182,7 +183,8 @@ var childid =-1;
  	
  	$.ajax({
  		type:'POST',
- 		url:'<s:url value="api/RemoveBetCountUser/"/>'+userid,
+ 		url:'<s:url value="/api/RemoveBetCountUser"/>',
+ 		data:{userid:userid},
  		success: function(jsondata, textStatus, xhr) 
  		{
  			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -264,8 +266,9 @@ var childid =-1;
 
               function userList() {	 
 					$.ajax({
-              			type:'GET',
-              			url:'<s:url value="/api/userByParentId/"/>'+'${user.id}',
+						type:'POST',
+						url:'<s:url value="/api/userByParentId"/>',
+						data: JSON.stringify({parentId:'${user.id}'}),
               			contentType:"application/json; charset=utf-8",
               			success: function(jsondata, textStatus, xhr) {
               				if(xhr.status == 200){

@@ -159,7 +159,8 @@
 	 
 	  $.ajax({
 			type:'GET',
-			url:'<s:url value="/api/getEventRates?sportid="/>'+sportId,
+			url:'<s:url value="/api/getEventRates"/>',
+			data:{sportid:sportId},
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status == 200)
 				{ 

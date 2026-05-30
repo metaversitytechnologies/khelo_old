@@ -527,7 +527,8 @@
 	    	$.ajax({
 	    	
 				type:'GET',
-				url:'<s:url value="/api/getSecondaryBalanceById?id="/>'+'${user.id}',
+        url:'<s:url value="/api/getSecondaryBalanceById"/>',
+        data:{id:'${user.id}'},
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) 
 				{
@@ -548,7 +549,9 @@
 	    	$.ajax({
 	    	
 				type:'GET',
-				url:'<s:url value="/api/checkUserId?userId="/>'+userId,
+        url:'<s:url value="/api/checkUserId"/>',
+        data: JSON.stringify({userId:userId}),
+        contentType:"application/json; charset=utf-8",
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) 
 				{

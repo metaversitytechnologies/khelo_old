@@ -2684,8 +2684,11 @@ function fancyMarket2HShowHide(fancyType){
 	  function PausePlay(marketId){	
 	         
 	    	  $.ajax({
-		      type:'PUT',
-		      url:'<s:url value="/api/pauseplaymarket?marketid="/>'+marketId,
+		      type:'POST',
+		      url:'<s:url value="/api/pauseplaymarket"/>',
+		      data: JSON.stringify({marketid:marketId}),
+		      encryptRequest:true,
+		      contentType:"application/json; charset=utf-8",
 		      success: function(jsondata, textStatus, xhr) {
 		      {
 		    	if(xhr.status == 200){     
@@ -2795,8 +2798,10 @@ function fancyMarket2HShowHide(fancyType){
    
       function removeSBANetExposure(){
    		$.ajax({
-  	   			type:'DELETE',
-  	   			url:'<s:url value="/api/removeEventExposure?eventid="/>'+${eventid},
+	   			type:'POST',
+	   			url:'<s:url value="/api/removeEventExposure"/>',
+	   			data: JSON.stringify({eventid:${eventid}}),
+	   			contentType:"application/json; charset=utf-8",
   	  			success: function(jsondata, textStatus, xhr) {
   	    				if(xhr.status == 200)
   	    				{   
@@ -3043,8 +3048,9 @@ function getBookMakerBackLayDiff(backdiff,laydiff) {
 var i=0;
 $.ajax({
 
-	type:'GET',
-	url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=betdelay',
+	type:'POST',
+	url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+	data: JSON.stringify({type:'betdelay'}),
 	contentType:"application/json; charset=utf-8",
 	success: function(jsondata, textStatus, xhr) {
 		
@@ -3084,7 +3090,9 @@ function userDetail(betid,id){
 	$(".userdetail").html('');
 	  $.ajax({
 			type:'GET',
-			url:'<s:url value="/api/userHerarchy/"/>'+betid,
+			url:'<s:url value="/api/userHerarchy"/>',
+			data: JSON.stringify({id:betid}),
+			contentType:"application/json; charset=utf-8",
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 	
@@ -3688,8 +3696,11 @@ function userDetail(betid,id){
 
 			$("#lotusmatch").append('<div class="loader"></div>')
 			$.ajax({
-				type:'PUT',
-				url :'<s:url value="/api/updateMarketOddsStatus/${marketid}/"/>'+$("#oddsstatus").val(),
+				type:'POST',
+				url :'<s:url value="/api/updateMarketOddsStatus"/>',
+				data: JSON.stringify({marketid:'${marketid}',oddsstatus:$("#oddsstatus").val()}),
+				encryptRequest:true,
+				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 				$(".loader").fadeOut("slow");
 					showMessage(jsondata.message,jsondata.type,jsondata.title);

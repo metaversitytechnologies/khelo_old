@@ -82,8 +82,11 @@
             
             
             	$.ajax({
-        			type:'GET',
-        			url:'<s:url value="api/user/${user.id}/"/>'+value+"?active=true",
+        			type:'POST',
+        			url:'<s:url value="/api/user"/>',
+        			data: JSON.stringify({parentid:'${user.id}',usertype:value,active:true}),
+        			dataType: "json",
+        			contentType:"application/json; charset=utf-8",
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status==200){
         					
@@ -107,7 +110,8 @@
             	$("#masterid").val(id);
             	$.ajax({
         			type:'GET',
-        			url:'<s:url value="api/getPermissionStatus/"/>'+id+'/'+per,
+        			url:'<s:url value="/api/getPermissionStatus"/>',
+        			data:{id:id,per:per},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status==200){
         					
@@ -154,7 +158,8 @@
             	}
             	$.ajax({
         			type:'GET',
-        			url:'<s:url value="api/updatePermissionStatus/"/>'+id+'/'+per+'/'+sts,
+        			url:'<s:url value="/api/updatePermissionStatus"/>',
+        			data:{id:id,per:per,sts:sts},
         			success: function(jsondata, textStatus, xhr) {
         				showMessage(jsondata.message,jsondata.type,jsondata.title);
     	    		}

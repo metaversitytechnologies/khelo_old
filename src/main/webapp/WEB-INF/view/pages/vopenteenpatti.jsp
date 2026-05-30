@@ -639,8 +639,10 @@ if(${user.usertype} ==4){
 
 		function checkEventActive(){
 			$.ajax({
-						type:'GET',
-						url:base_url+"/api/findByEventIdAndIsActive/"+${eventid}+'/true',
+						type:'POST',
+						url:base_url+"/api/findByEventIdAndIsActive",
+						data: JSON.stringify({eventid:${eventid},isactive:true}),
+						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							if(xhr.status == 200){ 		
 								loadHtml();
@@ -998,8 +1000,9 @@ function getEvents() {
 	
 	 $.ajax({
 	 
-			type:'GET',
-			url:base_url+"/api/getevent?eventid="+${eventid},
+			type:'POST',
+			url:base_url+"/api/getevent",
+			data: JSON.stringify({eventid:${eventid}}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 
@@ -1044,7 +1047,9 @@ function matchbetUnLock(){
   	
 	$.ajax({
    			type:'POST',
-   			url:base_url+"/api/betUnLockMatch/"+${eventid},
+			url:base_url+"/api/betUnLockMatch",
+			data: JSON.stringify({eventId:${eventid}}),
+			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) {
     				if(xhr.status == 200)
     				{   

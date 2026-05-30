@@ -169,6 +169,12 @@ public class EXbetController {
 	EXNativeQueryDao nativeQueryDao;
 
 	@Autowired
+	com.exchange.security.JwtTokenUtil jwtTokenUtil;
+
+	@Autowired
+	com.exchange.security.TransportEncryptionService transportEncryptionService;
+
+	@Autowired
 	MarketDAO marketDao;
 
 	@Autowired
@@ -826,6 +832,19 @@ public class EXbetController {
 		responseBean.setTitle("Oops..");
 		return new ResponseEntity<Object>(responseBean, HttpStatus.NO_CONTENT);
 
+	}
+
+	@RequestMapping(value = "/pauseplaymarket", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> pauseplaymarketByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("marketid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return pauseplaymarket(String.valueOf(body.get("marketid")));
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@RequestMapping(value = "/getIsPause", method = RequestMethod.GET)
@@ -2437,6 +2456,14 @@ public class EXbetController {
 		}
 		return new ResponseEntity<Object>(betlist, HttpStatus.OK);
 	}
+
+	@RequestMapping(value = "/currentBetsNetExpo", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> currentBetsNetExpoByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("userId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return currentBetsNetExpo(String.valueOf(body.get("userId")));
+	}
 	
 	@RequestMapping(value = "/getBetsPush",method = RequestMethod.GET)
 	public ResponseEntity<Object> getBetsPush() throws IOException{
@@ -2680,6 +2707,11 @@ public class EXbetController {
 		 return new ResponseEntity<Object>(HttpStatus.OK);
 		
 	}
+
+	@RequestMapping(value = "/betDetail", method = RequestMethod.GET)
+	public ResponseEntity<Object> betDetailByParam(@RequestParam String id) {
+		return betDetail(id);
+	}
 	
 	
 	@RequestMapping(value = "/unSettledCacinoBets/{gameId}",method = RequestMethod.GET)
@@ -2700,7 +2732,66 @@ public class EXbetController {
 		 return new ResponseEntity<Object>(marketIds,HttpStatus.OK);
 		
 	}
-	
-	
-	
+
+	@PostMapping(value = "/deleteMarketBetBySeries", consumes = "application/json")
+	public ResponseEntity<?> deleteMarketBetBySeriesByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("marketid") == null || body.get("start") == null || body.get("end") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String marketid = String.valueOf(body.get("marketid"));
+			Integer start = Integer.valueOf(String.valueOf(body.get("start")));
+			Integer end = Integer.valueOf(String.valueOf(body.get("end")));
+			String deletePass = body.get("deletePass") != null ? String.valueOf(body.get("deletePass")) : null;
+			return deleteMarketBetBySeries(marketid, start, end, deletePass);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
+	private HashMap<String, Object> parseAndDecryptPayload(String rawBody) throws Exception {
+		String token = resolveAccessToken();
+		if (token == null || token.isBlank()) {
+			throw new Exception("Missing or invalid JWT token");
+		}
+		if (!jwtTokenUtil.validateToken(token)) {
+			throw new Exception("Invalid JWT token");
+		}
+		HashMap<String, Object> body = null;
+		if (rawBody != null && !rawBody.isBlank()) {
+			com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+			if ("1".equals(request.getHeader("X-Encrypted-Request"))) {
+				HashMap<String, String> encryptedBody = mapper.readValue(rawBody, HashMap.class);
+				String decryptedJson = transportEncryptionService.decryptForToken(token, encryptedBody.get("payload"));
+				body = mapper.readValue(decryptedJson, HashMap.class);
+			} else {
+				body = mapper.readValue(rawBody, HashMap.class);
+			}
+		}
+		return body;
+	}
+
+	private String resolveAccessToken() {
+		String authorization = request.getHeader("Authorization");
+		if (authorization != null && authorization.startsWith("Bearer ")) {
+			return authorization.substring(7).trim();
+		}
+		String xAuthToken = request.getHeader("X-Auth-Token");
+		if (xAuthToken != null && !xAuthToken.isBlank()) {
+			return xAuthToken.trim();
+		}
+		javax.servlet.http.Cookie[] cookies = request.getCookies();
+		if (cookies != null) {
+			for (javax.servlet.http.Cookie cookie : cookies) {
+				if ("jwtToken".equals(cookie.getName()) && cookie.getValue() != null && !cookie.getValue().isBlank()) {
+					return cookie.getValue().trim();
+				}
+			}
+		}
+		return null;
+	}
+
+
 }

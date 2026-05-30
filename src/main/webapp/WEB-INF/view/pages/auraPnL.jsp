@@ -664,7 +664,9 @@ function commDetail(matchId,marketId,serialno){
           		$(".userdetail").html('');
           		  $.ajax({
           				type:'GET',
-          				url:'<s:url value="/api/userHerarchy/"/>'+betid,
+						url:'<s:url value="/api/userHerarchy"/>',
+						data: JSON.stringify({id:betid}),
+						contentType:"application/json; charset=utf-8",
           				contentType:"application/json; charset=utf-8",
           				success: function(jsondata, textStatus, xhr) {
           		

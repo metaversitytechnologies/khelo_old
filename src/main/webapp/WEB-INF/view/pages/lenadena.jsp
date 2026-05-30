@@ -157,7 +157,8 @@ $(document).ready(function(){
 function lenaDena(){
 	$.ajax({
 		type:'GET',
-		url:'<s:url value="/api/lenadena/${user.id}/"/>'+5+"?active=true&type=All",
+		url:'<s:url value="/api/lenadena"/>/'+5,
+		data:{active:true,type:'All'},
 		success: function(jsondata, textStatus, xhr) {
 		     var source   = $("#lenaHandler").html();
 	    	 var template = Handlebars.compile(source);
@@ -207,8 +208,11 @@ function Client_pnl_modal(parentId,childId,pnl,userName,uplineAmount,userType){
 
 function getParentChildBalance(childId,parentId,type){
 	$.ajax({
-		type:'GET',
-		url:'<s:url value="/api/getParentChildBalance/"/>'+childId+"/"+parentId+"/"+type,
+		type:'POST',
+		url:'<s:url value="/api/getParentChildBalance"/>',
+		data: JSON.stringify({childId:childId,parentId:parentId,type:type}),
+		dataType: "json",
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		
 			 $(".mainbalanceparentdepositewithraw").val(jsondata.availableBalanceParentPnl);

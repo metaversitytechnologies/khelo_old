@@ -702,23 +702,23 @@
 	      	      showCancelButton: true,
 	      	      confirmButtonColor: '#3085d6',
 	      	      cancelButtonColor: '#d33',
-	      	      confirmButtonText: 'Yes',
-	      	      closeOnConfirm: false
+	      	      confirmButtonText: 'Yes'
 	      	    }).then(function(isConfirm) {
 	      	      if (isConfirm) {		 	
 	      	    	$("#fancy").html('<div class="loader"></div>')
 	      	    	  $.ajax({
-	  		 			type:'DELETE',
-	  		 			url:'<s:url value="/api/deleteFancyBetBySeries?fancyid="/>'+fancyid+"&start="+start+"&end="+end,
+	  		 			type:'POST',
+	  				url:'<s:url value="/api/deleteFancyBetBySeries"/>',
+	  				data: JSON.stringify({fancyid:fancyid,start:start,end:end}),
+	  				contentType:"application/json; charset=utf-8",
+	  				encryptRequest: true,
 	  					success: function(jsondata, textStatus, xhr) {
 	  						showMessage(jsondata.message,jsondata.type,jsondata.title);
-	  						
 	  					},
-	  					complete: function(jsondata,textStatus,xhr) {
-	  						showMessage(jsondata.responseJSON.message,jsondata.responseJSON.type,jsondata.responseJSON.title);
-	  						
-	  				    } 
-	  		 	});
+	  					error: function(xhr, textStatus, err) {
+	  						showMessage('Operation failed','error','Error');
+	  					}
+	  				});
 	  		 	
 	  		 	 } 
 	  		 	});
@@ -735,22 +735,22 @@
 	      	      showCancelButton: true,
 	      	      confirmButtonColor: '#3085d6',
 	      	      cancelButtonColor: '#d33',
-	      	      confirmButtonText: 'Yes',
-	      	      closeOnConfirm: false
+	      	      confirmButtonText: 'Yes'
 	      	    }).then(function(isConfirm) {
 	      	      if (isConfirm) {		 	
 	      	    	$("#fancy").html('<div class="loader"></div>')
 	      	    	  $.ajax({
-	  		 			type:'DELETE',
-	  		 			url:'<s:url value="/api/deleteMarketBetBySeries?marketid="/>'+market+"&start="+start+"&end="+end,
+	  		 			type:'POST',
+	  				url:'<s:url value="/api/deleteMarketBetBySeries"/>',
+	  				data: JSON.stringify({marketid:market,start:start,end:end}),
+	  				contentType:"application/json; charset=utf-8",
+	  				encryptRequest: true,
 	  					success: function(jsondata, textStatus, xhr) {
 	  						showMessage(jsondata.message,jsondata.type,jsondata.title);
-	  						
 	  					},
-	  					complete: function(jsondata,textStatus,xhr) {
-	  						showMessage(jsondata.responseJSON.message,jsondata.responseJSON.type,jsondata.responseJSON.title);
-	  						
-	  				    } 
+	  					error: function(xhr, textStatus, err) {
+	  						showMessage('Operation failed','error','Error');
+	  					}
 	  		 	});
 	  		 	
 	  		 	 } 
@@ -765,8 +765,12 @@
 			 		 	
 	      	    	$("#fancy").html('<div class="loader"></div>')
 	      	    	  $.ajax({
-	  		 			type:'DELETE',
-	  		 			url:'<s:url value="/api/getFancyBetBySeries?fancyid="/>'+fancyid+"&start="+start+"&end="+end,
+	  		 			type:'POST',
+	  				url:'<s:url value="/api/getFancyBetBySeries"/>',
+	  				data: JSON.stringify({fancyid:fancyid,start:start,end:end}),
+	  				encryptRequest:true,
+	  				dataType: "json",
+	  				contentType:"application/json; charset=utf-8",
 	  					success: function(jsondata, textStatus, xhr) {
 	  						if(xhr.status == 200)
 							{

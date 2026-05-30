@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestTemplate;
 
@@ -157,6 +158,11 @@ public class EXTeenPattiController {
 	    return new ResponseEntity<Object>(data.toString(), HttpStatus.OK);
 
 	}
+
+	@RequestMapping(value = "/resultDetailVteeePatti", method = RequestMethod.GET)
+	public ResponseEntity<Object> resultDetailVteeePattiByParam(@RequestParam String marketId) throws Exception {
+		return resultDetailVteeePatti(marketId);
+	}
 	
 	
 	@RequestMapping(value = "/resultDetailLiveCasino/{marketId}", method = RequestMethod.GET)
@@ -173,6 +179,11 @@ public class EXTeenPattiController {
 		}	
 	     return new ResponseEntity<Object>(result.getData(), HttpStatus.OK);
 
+	}
+
+	@RequestMapping(value = "/resultDetailLiveCasino", method = RequestMethod.GET)
+	public ResponseEntity<Object> resultDetailLiveCasinoByParam(@RequestParam String marketId) throws Exception {
+		return resultDetailLiveCasino(marketId);
 	}
 	
 	

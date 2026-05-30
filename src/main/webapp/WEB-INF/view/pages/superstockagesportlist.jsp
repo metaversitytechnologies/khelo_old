@@ -284,9 +284,10 @@
 	    }).then(function(isConfirm) {
 	      if (isConfirm) { 	
 	    	 $.ajax({
-					type:'PUT',
+					type:'POST',
 					url:'<s:url value="api/updateMarketBySuperStockage"/>',
 					data: JSON.stringify(data),
+					encryptRequest:true,
 					dataType: "json",
 					contentType:"application/json; charset=utf-8",
 					success: function(jsondata, textStatus, xhr) {
@@ -338,7 +339,8 @@
     	
     	$.ajax({
 			type:'GET',
-			url:'<s:url value="/api/findFancyByEventId?eventid="/>'+eventid,
+				url:'<s:url value="/api/findFancyByEventId"/>',
+				data:{eventid:eventid},
 			success: function(jsondata, textStatus, xhr) {
 			{
 				if(xhr.status == 200)
@@ -363,7 +365,8 @@
       	
 		 $.ajax({
 				type:'GET',
-				url:'<s:url value="api/findFancyByStatusAndSuperStockage?eventid="/>'+eventid,
+				url:'<s:url value="/api/findFancyByStatusAndSuperStockage"/>',
+				data:{eventid:eventid},
 				success: function(jsondata, textStatus, xhr) {
 				{
 					if(xhr.status == 200)
@@ -400,8 +403,10 @@
     	    }).then(function(isConfirm) {
     	      if (isConfirm) { 		 	
     	    	 $.ajax({
-    					type:'PUT',
-    					url:'<s:url value="api/updateFancyBySuperStockage"/>?fancyid='+fancyid,
+    					type:'POST',
+    					url:'<s:url value="api/updateFancyBySuperStockage"/>',
+    					data: JSON.stringify({fancyid:fancyid}),
+    					encryptRequest:true,
     					dataType: "json",
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
@@ -435,9 +440,10 @@
     	    }).then(function(isConfirm) {
     	      if (isConfirm) { 	
     	    	 $.ajax({
-    					type:'PUT',
-    					url:'<s:url value="api/updateFancyBySuperStockage"/>?fancyid='+fancyid,
+    					type:'POST',
+    					url:'<s:url value="api/updateFancyBySuperStockage"/>',
     					data: JSON.stringify(data),
+    					encryptRequest:true,
     					dataType: "json",
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {

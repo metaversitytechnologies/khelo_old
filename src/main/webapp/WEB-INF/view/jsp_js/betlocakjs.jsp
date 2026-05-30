@@ -17,7 +17,9 @@ function fancyLock(){
 	
 		$.ajax({
    			type:'POST',
-   			url:'<s:url value="/api/fancyLock/"/>'+'${eventid}',
+			url:'<s:url value="/api/fancyLock"/>',
+			data: JSON.stringify({ eventId: ${eventid} }),
+			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) {
     				if(xhr.status == 200)
     				{   
@@ -35,7 +37,9 @@ function fancyLock(){
  	
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/fancyUnLock/"/>'+'${eventid}',
+	   			url:'<s:url value="/api/fancyUnLock"/>',
+	   			data: JSON.stringify({ eventId: ${eventid} }),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -55,7 +59,8 @@ function fancyLock(){
    	
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/sbaBetLock?eventid="/>'+${eventid}+"&betlock=true",
+	   			url:'<s:url value="/api/sbaBetLock"/>',
+	   			data:{eventid:${eventid},betlock:true},
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -72,7 +77,8 @@ function fancyLock(){
  function fancyLockSBA(){
 		$.ajax({
    			type:'POST',
-   			url:'<s:url value="/api/sbaFancyBetLock?eventid="/>'+${eventid}+"&fancybetlock=true",
+			url:'<s:url value="/api/sbaFancyBetLock"/>',
+			data:{eventid:${eventid},fancybetlock:true},
   			success: function(jsondata, textStatus, xhr) {
     				if(xhr.status == 200)
     				{   
@@ -89,8 +95,9 @@ function fancyLock(){
  function matchbetUnLockSBA(){
     	
 		$.ajax({
-   			type:'DELETE',
-   			url:'<s:url value="/api/sbaBetUnLock?eventid="/>'+${eventid},
+	   			type:'POST',
+	   			url:'<s:url value="/api/sbaBetUnLock"/>',
+	   			data:{eventid:${eventid}},
   			success: function(jsondata, textStatus, xhr) {
     				if(xhr.status == 200)
     				{   
@@ -107,8 +114,9 @@ function fancyLock(){
  function fancyUnLockSBA(){
  	
 		$.ajax({
-	   			type:'DELETE',
-	   			url:'<s:url value="/api/sbaFancyBetUnLock?eventid="/>'+${eventid},
+	   			type:'POST',
+	   			url:'<s:url value="/api/sbaFancyBetUnLock"/>',
+	   			data:{eventid:${eventid}},
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -128,7 +136,9 @@ function fancyLock(){
   	
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/betUnLockMatch/"/>'+'${eventid}',
+	   			url:'<s:url value="/api/betUnLockMatch"/>',
+	   			data: JSON.stringify({ eventId: ${eventid} }),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -145,7 +155,10 @@ function fancyLock(){
  function sbaBetLockStatus(){
 	 $.ajax({
    			type:'POST',
-   			url:'<s:url value="/api/sbaBetLockStatus?eventid="/>'+${eventid},
+			url:'<s:url value="/api/sbaBetLockStatus"/>',
+			data: JSON.stringify({eventid:${eventid}}),
+			contentType:"application/json; charset=utf-8",
+			encryptRequest:true,
   			success: function(jsondata, textStatus, xhr) {
   				//console.log("sbaBetLockStatus: "+jsondata)
     				if(xhr.status == 200)
@@ -169,7 +182,10 @@ function fancyLock(){
  function sbaFancyBetLockStatus(){
 	 $.ajax({
    			type:'POST',
-   			url:'<s:url value="/api/sbaFancyBetLockStatus?eventid="/>'+${eventid},
+			url:'<s:url value="/api/sbaFancyBetLockStatus"/>',
+			data: JSON.stringify({eventid:${eventid}}),
+			contentType:"application/json; charset=utf-8",
+			encryptRequest:true,
   			success: function(jsondata, textStatus, xhr) {
   				//console.log("sbaBetLockStatus: "+jsondata)
     				if(xhr.status == 200)
@@ -193,7 +209,8 @@ function fancyLock(){
  function updateSBANetExposure(){
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/updateSBANetExposure?eventid="/>'+${eventid}+"&netExposure="+netexposure,
+	   			url:'<s:url value="/api/updateSBANetExposure"/>',
+	   			data:{eventid:${eventid},netExposure:netexposure},
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -210,7 +227,10 @@ function fancyLock(){
  function netExposureEventStatus(){
 	 $.ajax({
    			type:'POST',
-   			url:'<s:url value="/api/sbaNetExposureStatus?eventid="/>'+${eventid},
+			url:'<s:url value="/api/sbaNetExposureStatus"/>',
+			data: JSON.stringify({eventid:${eventid},eventId:${eventid}}),
+			contentType:"application/json; charset=utf-8",
+			encryptRequest:true,
   			success: function(jsondata, textStatus, xhr) {
   				//console.log("sbaNetExposureStatus: "+jsondata)
     				if(xhr.status == 200)
@@ -233,7 +253,9 @@ function fancyLock(){
  function updateMinMaxEvent(){
 		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/updateSBAMinMaxEvent?eventid="/>'+${eventid}+"&amount="+amountvalue,
+	   			url:'<s:url value="/api/updateSBAMinMaxEvent"/>',
+	   			data: JSON.stringify({eventid:${eventid},amount:amountvalue}),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -249,8 +271,10 @@ function fancyLock(){
 
  function removeMinMaxEvent(){
 		$.ajax({
-	   			type:'DELETE',
-	   			url:'<s:url value="/api/removeSBAMinMaxEvent?eventid="/>'+${eventid},
+	   			type:'POST',
+	   			url:'<s:url value="/api/removeSBAMinMaxEvent"/>',
+	   			data: JSON.stringify({eventid:${eventid}}),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   
@@ -268,8 +292,9 @@ function fancyLock(){
 	 //  console.log("maxbet==>"+maxBet) 
 	 $.ajax({
   	 
-			type:'GET',
-			url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=maxbet',
+			type:'POST',
+			url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+			data: JSON.stringify({type:'maxbet'}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				
@@ -301,8 +326,9 @@ function fancyLock(){
  	var i=0;
  	 $.ajax({
   	 
- 			type:'GET',
- 			url:'<s:url value="/api/selectedBetMaximumBetSBA/"/>'+${eventid},
+			type:'POST',
+			url:'<s:url value="/api/selectedBetMaximumBetSBA"/>',
+			data: JSON.stringify({eventid:${eventid}}),
  			contentType:"application/json; charset=utf-8",
  			success: function(jsondata, textStatus, xhr) {
 
@@ -335,7 +361,9 @@ function fancyLock(){
  	$("#lotusmatch").append('<div class="loader"></div>')
  	$.ajax({
  		type:'POST',
- 		url :'<s:url value="/api/updateSBAMinMaxEvent/"/>'+${eventid}+"/"+$("#maximumbet").val(),
+		url :'<s:url value="/api/updateSBAMinMaxEvent"/>',
+		data: JSON.stringify({eventid:${eventid},amount:$("#maximumbet").val()}),
+		contentType:"application/json; charset=utf-8",
  		success: function(jsondata, textStatus, xhr) {
  		$(".loader").fadeOut("slow");
  			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -373,8 +401,10 @@ function fancyLock(){
  		if (isConfirm) {
  		$("#lotusmatch").append('<div class="loader"></div>')
  		$.ajax({
- 			type:'DELETE',
- 			url :'<s:url value="/api/removeSBAMinMaxEvent/"/>'+${eventid},
+			type:'POST',
+			url :'<s:url value="/api/removeSBAMinMaxEvent"/>',
+			data: JSON.stringify({eventid:${eventid}}),
+			contentType:"application/json; charset=utf-8",
  			success: function(jsondata, textStatus, xhr) {
  			$(".loader").fadeOut("slow");
  				showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -409,7 +439,9 @@ function fancyLock(){
 	$("#lotusmatch").append('<div class="loader"></div>')
 	$.ajax({
 		type:'POST',
-		url :'<s:url value="/api/updateEventExposure/"/>'+${eventid}+"/"+$("#eventexposure").val(),
+		url :'<s:url value="/api/updateEventExposure"/>',
+		data: JSON.stringify({eventid:${eventid},totalExposure:$("#eventexposure").val()}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -444,8 +476,10 @@ function removeEventExposure() {
 	if (isConfirm) {
 	$("#lotusmatch").append('<div class="loader"></div>')
 	$.ajax({
-		type:'DELETE',
-		url :'<s:url value="/api/removeEventExposure?eventid="/>'+${eventid},
+		type:'POST',
+		url :'<s:url value="/api/removeEventExposure"/>',
+		data: JSON.stringify({eventid:${eventid}}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -471,8 +505,9 @@ function getSelectedEventExposure(maxBet) {
 	var i=0;
 	 $.ajax({
 	 
-			type:'GET',
-			url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=maxbet',
+			type:'POST',
+			url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+			data: JSON.stringify({type:'maxbet'}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				
@@ -501,8 +536,9 @@ function getEvents() {
 	
 	 $.ajax({
 	 
-			type:'GET',
-			url:'<s:url value="/api/getevent?eventid="/>'+${eventid},
+			type:'POST',
+			url:'<s:url value="/api/getevent"/>',
+			data: JSON.stringify({eventid:${eventid}}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 
@@ -522,8 +558,9 @@ function getSelectedBookMakerBackLayDiff() {
 
 	$.ajax({
 
-		type:'GET',
-		url:'<s:url value="/api/getSelectedBookMakerBackLayDiff/"/>'+${eventid},
+		type:'POST',
+		url:'<s:url value="/api/getSelectedBookMakerBackLayDiff"/>',
+		data: JSON.stringify({eventid:${eventid}}),
 		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 			//console.log(jsondata)
@@ -540,8 +577,9 @@ function getBookMakerBackLayDiff(backdiff,laydiff) {
 	var i=0;
 	$.ajax({
 
-		type:'GET',
-		url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=betdelay',
+		type:'POST',
+		url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+		data: JSON.stringify({type:'betdelay'}),
 		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 			
@@ -574,7 +612,9 @@ function updateCasinoBackDiff(){
 	$("#lotusmatch").append('<div class="loader"></div>')
 	$.ajax({
 		type:'POST',
-		url :'<s:url value="/api/updateCasinoBackDiff/"/>'+${eventid}+"/"+$("#bmbackdiff").val(),
+		url :'<s:url value="/api/updateCasinoBackDiff"/>',
+		data: JSON.stringify({eventid:${eventid},backdiff:$("#bmbackdiff").val()}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -595,7 +635,9 @@ function updateCasinoLayDiff(){
 	$("#lotusmatch").append('<div class="loader"></div>')
 	$.ajax({
 		type:'POST',
-		url :'<s:url value="/api/updateCasinoLayDiff/"/>'+${eventid}+"/"+$("#bmlaydiff").val(),
+		url :'<s:url value="/api/updateCasinoLayDiff"/>',
+		data: JSON.stringify({eventid:${eventid},laydiff:$("#bmlaydiff").val()}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -627,7 +669,9 @@ function updateBookMakerBackLayDiff(){
 	  $("#lotusmatch").append('<div class="loader"></div>')
 	  $.ajax({
 			type:'POST',
-			url :'<s:url value="/api/updateBookMakerBackLayDiff/"/>'+${eventid}+"/"+$("#bmbackdiff").val()+"/"+$("#bmlaydiff").val(),
+			url :'<s:url value="/api/updateBookMakerBackLayDiff"/>',
+			data: JSON.stringify({eventid:${eventid},backdiff:$("#bmbackdiff").val(),laydiff:$("#bmlaydiff").val()}),
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 			$(".loader").fadeOut("slow");
 				showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -650,7 +694,9 @@ function updateBookMakerLayDiff(){
 
 	$.ajax({
 		type:'POST',
-		url :'<s:url value="/api/updateBookMakerBackLayDiff/"/>'+${eventid}+"/0/"+$("#bmlaydiff").val(),
+		url :'<s:url value="/api/updateBookMakerBackLayDiff"/>',
+		data: JSON.stringify({eventid:${eventid},backdiff:0,laydiff:$("#bmlaydiff").val()}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);

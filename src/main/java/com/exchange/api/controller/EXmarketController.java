@@ -228,6 +228,11 @@ public class EXmarketController {
 	@Autowired
 	CasinoBetLoackRepository casinoBetLockRepo;
 	
+	@Autowired
+	com.exchange.security.JwtTokenUtil jwtTokenUtil;
+	
+	@Autowired
+	com.exchange.security.TransportEncryptionService transportEncryptionService;
 	
 	private static org.apache.log4j.Logger log = Logger.getLogger(EXmarketController.class);
 
@@ -336,6 +341,19 @@ public class EXmarketController {
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 
+	}
+
+	@RequestMapping(value = "/updateSeries", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateSeriesByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+			Series series = mapper.convertValue(body, Series.class);
+			return updateSeries(series);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@RequestMapping(value = "/deleteSeries", method = RequestMethod.DELETE)
@@ -652,6 +670,19 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/updateEvent", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateEventByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+			Event event = mapper.convertValue(body, Event.class);
+			return updateEvent(event);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/deleteEvent", method = RequestMethod.DELETE)
 	public ResponseEntity<Object> deleteEvent(@RequestBody ArrayList<String> ids) {
 
@@ -793,6 +824,19 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/updateMarket", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateMarketByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+			Market market = mapper.convertValue(body, Market.class);
+			return updateMarket(market);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/updateMarketBySubadmin", method = RequestMethod.PUT)
 	public ResponseEntity<Object> updateMarketBySubadmin(
 			@RequestBody Market market) {/*
@@ -846,6 +890,19 @@ public class EXmarketController {
 											 * ResponseEntity<Object>(responseBean,HttpStatus.BAD_REQUEST);
 											 */
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/updateMarketBySubadmin", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateMarketBySubadminByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+			Market market = mapper.convertValue(body, Market.class);
+			return updateMarketBySubadmin(market);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 
@@ -1155,6 +1212,19 @@ public class EXmarketController {
 
 	}
 
+	@RequestMapping(value = "/updateSport", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateSportByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+			Sport sport = mapper.convertValue(body, Sport.class);
+			return updateSport(sport);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/updateLotusEvent", method = RequestMethod.PUT)
 	public ResponseEntity<Object> updateLotusEvent(@RequestParam String marketid, @RequestParam Integer eventid) {
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
@@ -1203,6 +1273,21 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/updateLotusEvent", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateLotusEventByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("marketid") == null || body.get("eventid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String marketid = String.valueOf(body.get("marketid"));
+			Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+			return updateLotusEvent(marketid, eventid);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "getEventRates", method = RequestMethod.GET)
 	public ResponseEntity<Object> getEventRates(@RequestParam(name = "sportid", required = true) Integer sportid)
 			throws ParseException {
@@ -1242,19 +1327,31 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
 	}
 
-	@RequestMapping(value = "getLotusEventList", method = RequestMethod.GET)
-	public ResponseEntity<Object> getLotusEventList(@RequestParam(name = "eventid", required = true) String eventid,
-			@RequestParam String fancyprovider) throws JSONException {
-
-		LinkedHashMap<String, Object> list = lotusEventsService.getMatchFancyRS(eventid, fancyprovider);
 	
-		
-		if (list.isEmpty()) {
-			return new ResponseEntity<Object>(list, HttpStatus.NO_CONTENT);
-		} else {
+
+	@RequestMapping(value = "/getLotusEventList", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getLotusEventListByPayload(@RequestBody String rawBody) throws JSONException {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+
+			if (body == null || body.get("eventid") == null || body.get("fancyprovider") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+
+			LinkedHashMap<String, Object> list = lotusEventsService.getMatchFancyRS(
+				String.valueOf(body.get("eventid")),
+				String.valueOf(body.get("fancyprovider"))
+			);
+
+			if (list.isEmpty()) {
+				return new ResponseEntity<Object>(list, HttpStatus.NO_CONTENT);
+			}
 			return new ResponseEntity<Object>(list, HttpStatus.OK);
+		} catch (Exception e) {
+			log.error("Error processing getLotusEventList POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
 		}
-	} 
+	}
 
 	@RequestMapping(value = "/saveLotusFancy", method = RequestMethod.POST)
 	public ResponseEntity<Object> saveLotusFancy(@RequestParam String id, @RequestParam Integer eventid,@RequestParam String fancyid, @RequestParam String skyfancyid,@RequestParam String mtype,@RequestParam String provider) {
@@ -1476,6 +1573,16 @@ public class EXmarketController {
 		}
 
 	}
+
+	@RequestMapping(value = "/getActiveEventListBySport", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getActiveEventListBySportByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("sportid") == null || body.get("status") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer sportid = Integer.valueOf(String.valueOf(body.get("sportid")));
+		Boolean status = Boolean.valueOf(String.valueOf(body.get("status")));
+		return getActiveEventListBySport(sportid, status);
+	}
 	
 	@RequestMapping(value = "/getFancyProvider/{eventId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getFancyProvider(@PathVariable Integer eventId) {
@@ -1494,6 +1601,15 @@ public class EXmarketController {
 			return new ResponseEntity<Object>(list, HttpStatus.NO_CONTENT);
 		}
 
+	}
+
+	@RequestMapping(value = "/getFancyProvider", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getFancyProviderByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+		return getFancyProvider(eventId);
 	}
 	
 	
@@ -1540,6 +1656,23 @@ public class EXmarketController {
 			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 		}
 
+	}
+
+	@RequestMapping(value = "/getActiveMarketListByEvent", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getActiveMarketListByEventByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("eventid") == null || body.get("isactive") == null || body.get("status") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+			Boolean isactive = Boolean.valueOf(String.valueOf(body.get("isactive")));
+			Boolean status = Boolean.valueOf(String.valueOf(body.get("status")));
+			return getActiveMarketListByEvent(eventid, isactive, status);
+		} catch (Exception e) {
+			log.error("Error processing getActiveMarketListByEvent POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@RequestMapping(value = "/getFacnyListByMatchId", method = RequestMethod.GET)
@@ -1859,6 +1992,15 @@ public class EXmarketController {
 
 	}
 
+	@RequestMapping(value = "/getevent", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> geteventByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		return getevent(eventid);
+	}
+
 	@RequestMapping(value = "/getMatchesList/{sportId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> add(@PathVariable Integer sportId) {
 
@@ -1878,6 +2020,15 @@ public class EXmarketController {
 			}
 		}
 		return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
+	}
+    
+	@RequestMapping(value = "/getMatchesList", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getMatchesListByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("sportId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer sportId = Integer.valueOf(String.valueOf(body.get("sportId")));
+		return add(sportId);
 	}
 
 
@@ -2186,6 +2337,19 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/updateFancyBySubadmin", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateFancyBySubadminByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return updateFancyBySubadmin(String.valueOf(body.get("fancyid")));
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/findFancyByStatusAndSuperStockage", method = RequestMethod.GET)
 	public ResponseEntity<Object> findFancyByStatusAndSuperStockage(@RequestParam Integer eventid) {
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
@@ -2296,6 +2460,19 @@ public class EXmarketController {
 											 * return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 											 */
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/updateFancyBySuperStockage", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateFancyBySuperStockageByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return updateFancyBySuperStockage(String.valueOf(body.get("fancyid")));
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	/*
@@ -2881,6 +3058,14 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(list, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/getMinMaxBetSetAmount", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getMinMaxBetSetAmountByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("type") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return getMinMaxBetSetAmount(String.valueOf(body.get("type")));
+	}
+
 	@RequestMapping(value = "/getDefaultMinMaxBetSetAmount", method = RequestMethod.GET)
 	public ResponseEntity<Object> getDefaultMinMaxBetSetAmount() {
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
@@ -2908,6 +3093,20 @@ public class EXmarketController {
 		}
 
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/deleteMinMaxBetSetAmount", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> deleteMinMaxBetSetAmountByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return deleteMinMaxBetSetAmount(id);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@PostMapping(RouteConstants.UPDATE_MINMAX_BET_DELAY_EVENT)
@@ -3207,6 +3406,16 @@ public class EXmarketController {
 		}
 
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/updateFancyProvider", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateFancyProviderByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventId") == null || body.get("fancyProvider") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+		String fancyProvider = String.valueOf(body.get("fancyProvider"));
+		return updateFancyProvider(eventId, fancyProvider);
 	}
 
 	/*
@@ -3821,6 +4030,16 @@ public class EXmarketController {
 
 	}
 
+	@RequestMapping(value = "/findByEventIdAndIsActive", method = RequestMethod.POST, consumes = "application/json", produces = "application/json")
+	public ResponseEntity<Object> findByEventIdAndIsActiveByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null || body.get("isactive") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		Boolean isactive = Boolean.valueOf(String.valueOf(body.get("isactive")));
+		return findByEventIdAndIsActive(eventid, isactive);
+	}
+
 	@RequestMapping(value = "/stopStartMarketOdds/{stopMarketOdds}/{marketId}", method = RequestMethod.POST, produces = "application/json")
 	public ResponseEntity<Object> stopStartMarketOdds(@PathVariable Boolean stopMarketOdds,
 			@PathVariable String marketId) {
@@ -3844,7 +4063,13 @@ public class EXmarketController {
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 
-	} 
+	}
+
+	@RequestMapping(value = "/stopStartMarketOdds", method = RequestMethod.POST, produces = "application/json")
+	public ResponseEntity<Object> stopStartMarketOddsByParam(@RequestParam Boolean stopMarketOdds,
+			@RequestParam String marketId) {
+		return stopStartMarketOdds(stopMarketOdds, marketId);
+	}
 
 /*	@RequestMapping(value = "/activeFancy/{eventId}/{Id}/{usertype}", method = RequestMethod.GET)
 	public ResponseEntity<Object> activeFancy(@PathVariable Integer eventId, @PathVariable String Id,@PathVariable Integer usertype) {
@@ -3958,6 +4183,15 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/fancyLock", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> fancyLockByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+		return fancyLock(eventId);
+	}
+
 	@RequestMapping(value = "/fancyUnLock/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> fancyUnLock(@PathVariable Integer eventId) {
 
@@ -3984,6 +4218,15 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/fancyUnLock", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> fancyUnLockByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+		return fancyUnLock(eventId);
+	}
+
 	@RequestMapping(value = "/betLockMatch/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> betLock(@PathVariable Integer eventId) {
 
@@ -4008,6 +4251,21 @@ public class EXmarketController {
 		responseBean.setTitle("Oops...");
 
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/betLockMatch", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> betLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("eventId") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+			return betLock(eventId);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 	
 	
@@ -4039,6 +4297,21 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/betUnLockMatch", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> betUnLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("eventId") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+			return betUnLock(eventId);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/matchFancyStatus/{eventId}", method = RequestMethod.POST)
 	public ResponseEntity<Object> matchFancyStatus(@PathVariable Integer eventId) {
 
@@ -4059,6 +4332,15 @@ public class EXmarketController {
 		responseBean.setTitle("Oops...");
 
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/matchFancyStatus", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> matchFancyStatusByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+		return matchFancyStatus(eventId);
 	}
 
 	@RequestMapping(value = "/TvOnOff/{livetv}/{eventId}", method = RequestMethod.POST)
@@ -4082,6 +4364,16 @@ public class EXmarketController {
 			e.printStackTrace();
 		}
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+	}
+    
+	@RequestMapping(value = "/TvOnOff", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> tvOnOffByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("livetv") == null || body.get("eventId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Boolean livetv = Boolean.valueOf(String.valueOf(body.get("livetv")));
+		Integer eventId = Integer.valueOf(String.valueOf(body.get("eventId")));
+		return TvOnOff(livetv, eventId);
 	}
 
 	@RequestMapping(value = "/eventDetail/{eventId}", method = RequestMethod.GET)
@@ -4376,6 +4668,15 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(sportArrray.toString(), HttpStatus.OK);
 
 	}
+    
+	@RequestMapping(value = "/getSeries", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getSeriesByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("sportId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer sportId = Integer.valueOf(String.valueOf(body.get("sportId")));
+		return getSeries(sportId);
+	}
 
 	@RequestMapping(value = "/getEvent/{sportId}/{seriesId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getEvent(@PathVariable Integer sportId, @PathVariable Integer seriesId) {
@@ -4477,6 +4778,16 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(eventArrray.toString(), HttpStatus.OK);
 
 	}
+    
+	@RequestMapping(value = "/getEvent", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getEventByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("sportId") == null || body.get("seriesId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer sportId = Integer.valueOf(String.valueOf(body.get("sportId")));
+		Integer seriesId = Integer.valueOf(String.valueOf(body.get("seriesId")));
+		return getEvent(sportId, seriesId);
+	}
 
 	@RequestMapping(value = "/findSportByTypeAndStatus", method = RequestMethod.GET)
 	public ResponseEntity<Object> findSportByTypeAndStatus() {
@@ -4490,6 +4801,7 @@ public class EXmarketController {
 			} else {
 				return new ResponseEntity<Object>(list, HttpStatus.NO_CONTENT);
 			}
+    
 		} else {
 			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 		}
@@ -4611,6 +4923,16 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/updateSBAMinMaxEvent", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateSBAMinMaxEventByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null || body.get("amount") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		Integer amount = Integer.valueOf(String.valueOf(body.get("amount")));
+		return updateSBAMinMaxEvent(eventid, amount);
+	}
+
 	@RequestMapping(value = "/removeSBAMinMaxEvent/{eventid}", method = RequestMethod.DELETE)
 	public ResponseEntity<Object> removeSBAMinMaxEvent(@PathVariable Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
@@ -4636,6 +4958,15 @@ public class EXmarketController {
 			prepareResponse(responseBean, "Something went wrong.....");
 		}
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/removeSBAMinMaxEvent", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> removeSBAMinMaxEventByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		return removeSBAMinMaxEvent(eventid);
 	}
 
 	@RequestMapping(value = "/sbaBetLock", method = RequestMethod.POST)
@@ -4702,6 +5033,15 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/sbaBetUnLock", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> sbaBetUnLockByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		return sbaBetUnLock(eventid);
+	}
+
 	@RequestMapping(value = "/sbaFancyBetLock", method = RequestMethod.POST)
 	public ResponseEntity<Object> sbaFancyBetLock(@RequestParam Integer eventid, @RequestParam Boolean fancybetlock) {
 		ResponseBean responseBean = new ResponseBean();
@@ -4765,6 +5105,15 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/sbaFancyBetUnLock", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> sbaFancyBetUnLockByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		return sbaFancyBetUnLock(eventid);
+	}
+
 	private ResponseBean prepareResponse(ResponseBean responseBean, String message) {
 		responseBean.setMessage(message);
 		responseBean.setType("error");
@@ -4804,6 +5153,16 @@ public class EXmarketController {
 			prepareResponse(responseBean, "Something went wrong.....");
 		}
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/updateEventExposure", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateEventExposureByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null || body.get("totalExposure") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		Integer totalExposure = Integer.valueOf(String.valueOf(body.get("totalExposure")));
+		return updateEventExposure(eventid, totalExposure);
 	}
 
 	@RequestMapping(value = "/updateSBANetExposure", method = RequestMethod.POST)
@@ -4908,6 +5267,15 @@ public class EXmarketController {
 		}
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
+
+	@RequestMapping(value = "/removeEventExposure", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> removeEventExposureByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		return removeEventExposure(eventid);
+	}
 	@RequestMapping(value = "/sbaBetLockStatus", method = RequestMethod.POST)
 	public ResponseEntity<Object> sbaBetLockStatus(@RequestParam Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
@@ -4934,27 +5302,48 @@ public class EXmarketController {
 		
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
+
+	@RequestMapping(value = "/sbaBetLockStatus", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> sbaBetLockStatusByPayload(@RequestBody String rawBody) {
+		try {
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+			if (usersession == null) {
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+			}
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("eventid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+			return sbaBetLockStatus(eventid);
+		} catch (Exception e) {
+			log.error("Error processing sbaBetLockStatus POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	 
-	@RequestMapping(value = "/sbaFancyBetLockStatus", method = RequestMethod.POST)
-	public ResponseEntity<Object> sbaFancyBetLockStatus(@RequestParam Integer eventid) {
+	@RequestMapping(value = "/sbaFancyBetLockStatus", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> sbaFancyBetLockStatusByPayload(@RequestBody String rawBody) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
 			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
-			SBAFancyBetLock event = null;
-			log.info("usersession: " + usersession);
-			if (usersession != null) {
-				log.info("Data: "+eventid+" "+usersession.getId());
-				event = sBAFancyBetLockRepository.findByEventidAndUserid(eventid, usersession.getId());
-				return new ResponseEntity<Object>(event, HttpStatus.OK);
-			} else {
-				prepareResponse(responseBean, "UserSession is null");
+			if (usersession == null) {
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
 			}
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("eventid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+			log.info("usersession: " + usersession);
+			log.info("Data: "+eventid+" "+usersession.getId());
+			SBAFancyBetLock event = sBAFancyBetLockRepository.findByEventidAndUserid(eventid, usersession.getId());
+			return new ResponseEntity<Object>(event, HttpStatus.OK);
 		} catch (Exception e) {
 			log.info("Exception Occured: " + e.getMessage());
 			prepareResponse(responseBean, "Something went wrong.....");
+			return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 		}
-		
-		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
 	
 	@RequestMapping(value = "/selectedBetMaximumBetSBA/{eventid}", method = RequestMethod.GET)
@@ -4982,9 +5371,17 @@ public class EXmarketController {
 		}
 		return new ResponseEntity<Object>(event, HttpStatus.OK);
 	}
+
+	@RequestMapping(value = "/selectedBetMaximumBetSBA", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> selectedBetMaximumBetSBAByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		return selectedBetMaximumBetSBA(eventid);
+	}
 	
-	@RequestMapping(value = "/sbaNetExposureStatus", method = RequestMethod.POST)
-	public ResponseEntity<Object> sbaNetExposureStatus(@RequestParam Integer eventid) {
+	private ResponseEntity<Object> sbaNetExposureStatusInternal(Integer eventid) {
 		ResponseBean responseBean = new ResponseBean();
 		try {
 			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
@@ -5012,6 +5409,46 @@ public class EXmarketController {
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/sbaNetExposureStatus", method = RequestMethod.POST)
+	public ResponseEntity<Object> sbaNetExposureStatus(@RequestBody(required = false) String rawBody) {
+		try {
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+			if (usersession == null) {
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+			}
+
+			Integer eventid = null;
+			if (rawBody != null && !rawBody.isBlank()) {
+				HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+				if (body != null) {
+					Object eventIdValue = body.get("eventid") != null ? body.get("eventid") : body.get("eventId");
+					if (eventIdValue != null && !String.valueOf(eventIdValue).isBlank()) {
+						eventid = Integer.valueOf(String.valueOf(eventIdValue));
+					}
+				}
+			}
+
+			if (eventid == null) {
+				String eventidParam = request.getParameter("eventid");
+				if (eventidParam == null || eventidParam.isBlank()) {
+					eventidParam = request.getParameter("eventId");
+				}
+				if (eventidParam != null && !eventidParam.isBlank()) {
+					eventid = Integer.valueOf(eventidParam);
+				}
+			}
+
+			if (eventid == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+
+			return sbaNetExposureStatusInternal(eventid);
+		} catch (Exception e) {
+			log.error("Error processing sbaNetExposureStatus POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/getSelectedBookMakerBackLayDiff/{eventid}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getSelectedBookMakerBackLayDiff(@PathVariable Integer  eventid) {
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
@@ -5026,6 +5463,15 @@ public class EXmarketController {
 		} else {
 			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 		}
+	}
+
+	@RequestMapping(value = "/getSelectedBookMakerBackLayDiff", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getSelectedBookMakerBackLayDiffByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		return getSelectedBookMakerBackLayDiff(eventid);
 	}
 	
 	@RequestMapping(value = "/updateBookMakerBackLayDiff/{eventid}/{backdiff}/{laydiff}", method = RequestMethod.POST)
@@ -5057,6 +5503,17 @@ public class EXmarketController {
 
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
+
+	@RequestMapping(value = "/updateBookMakerBackLayDiff", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateBookMakerBackLayDiffByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null || body.get("backdiff") == null || body.get("laydiff") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		Integer backdiff = Integer.valueOf(String.valueOf(body.get("backdiff")));
+		Integer laydiff = Integer.valueOf(String.valueOf(body.get("laydiff")));
+		return updateBookMakerBackLayDiff(eventid, backdiff, laydiff);
+	}
 	
 	@RequestMapping(value = "/updateCasinoBackDiff/{eventid}/{backdiff}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateCasinoBackDiff(@PathVariable Integer eventid, @PathVariable Integer backdiff) {
@@ -5079,6 +5536,16 @@ public class EXmarketController {
 
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
 	}
+
+	@RequestMapping(value = "/updateCasinoBackDiff", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateCasinoBackDiffByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null || body.get("backdiff") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		Integer backdiff = Integer.valueOf(String.valueOf(body.get("backdiff")));
+		return updateCasinoBackDiff(eventid, backdiff);
+	}
 	
 	@RequestMapping(value = "/updateCasinoLayDiff/{eventid}/{laydiff}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateCasinoLayDiff(@PathVariable Integer eventid, @PathVariable Integer laydiff) {
@@ -5100,6 +5567,16 @@ public class EXmarketController {
 		}
 
 		return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/updateCasinoLayDiff", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateCasinoLayDiffByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null || body.get("laydiff") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+		Integer laydiff = Integer.valueOf(String.valueOf(body.get("laydiff")));
+		return updateCasinoLayDiff(eventid, laydiff);
 	}
 	
 	@RequestMapping(value = "/betfairSportList", method = RequestMethod.GET)
@@ -5426,37 +5903,44 @@ public class EXmarketController {
 	
 	
 	
-	@RequestMapping(value = "/updateMaxLibPerMarket", method = RequestMethod.POST)
-	public ResponseEntity<Object> updateMaxLibPerMarket(@RequestParam String fancyid, @RequestParam Integer Lib) {
+	@RequestMapping(value = "/updateMaxLibPerMarket", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateMaxLibPerMarket(@RequestBody String rawBody) {
 		ResponseBean responseBean = new ResponseBean();
-		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
-		if (usersession != null) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyid") == null || body.get("Lib") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
 
-			MatchFancy mf = fancyRepository.findByFancyid(fancyid);
-			if(mf!=null) {
-				mf.setMaxLiabilityPerMarket(Lib);
-				   mf.setMaxLiabilityPerMarket(Lib);
-				   double doubleValue = Lib;
-				   mf.setMaxbet(doubleValue);
-				fancyRepository.save(mf);
-				redisService.removeEventDeailFromRedis(mf.getEventid(), fancyid);
-			}else {
+			String fancyid = String.valueOf(body.get("fancyid"));
+			Integer lib = Integer.valueOf(String.valueOf(body.get("Lib")));
+			EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
+			if (usersession != null) {
+				MatchFancy mf = fancyRepository.findByFancyid(fancyid);
+				if (mf != null) {
+					mf.setMaxLiabilityPerMarket(lib);
+					double doubleValue = lib;
+					mf.setMaxbet(doubleValue);
+					fancyRepository.save(mf);
+					redisService.removeEventDeailFromRedis(mf.getEventid(), fancyid);
+					responseBean.setTitle("success");
+					responseBean.setType("success");
+					responseBean.setMessage("Fancy  successfully Updated...");
+					return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+				}
 				responseBean.setType("error");
 				responseBean.setMessage("Fancy Not Active...");
 				responseBean.setTitle("Oops...");
+				return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 			}
-		//	fancyRepository
-			responseBean.setTitle("success");
-			responseBean.setType("success");
-			responseBean.setMessage("Fancy  successfully Updated...");
-
-			return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
-
+			responseBean.setType("error");
+			responseBean.setMessage("Something went wrong");
+			responseBean.setTitle("Oops...");
+			return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+		} catch (Exception e) {
+			log.error("Error processing updateMaxLibPerMarket POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
 		}
-		responseBean.setType("error");
-		responseBean.setMessage("Something went wrong");
-		responseBean.setTitle("Oops...");
-		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
 	
 	
@@ -6056,6 +6540,22 @@ public class EXmarketController {
 //
 //		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
+
+	@PostMapping(value = RouteConstants.CASINO_BET_LOCK, consumes = "application/json")
+	public ResponseEntity<Object> betLockCasinoByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("tabletype") == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String tabletype = String.valueOf(body.get("tabletype"));
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return betLockCasino(tabletype, id);
+		} catch (Exception e) {
+			log.error("Error processing casinoBetLock POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	
 	@PostMapping(value = RouteConstants.AURA_BET_LOCK_UNLOCK + "/{tabletype}/{id}")
@@ -6067,7 +6567,7 @@ public class EXmarketController {
 			rbean.setTitle("Oops...");
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
-		
+    
 		if (null == tabletype || !(tabletype.equals("L") || tabletype.equals("UL"))) {
 			rbean.setMessage("Invalid Lock Type");
 			rbean.setType("error");
@@ -6116,6 +6616,22 @@ public class EXmarketController {
 			rbean.setType("error");
 			rbean.setTitle("Oops...");
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
+		}
+	}
+
+	@PostMapping(value = RouteConstants.AURA_BET_LOCK_UNLOCK, consumes = "application/json")
+	public ResponseEntity<Object> auraBetLockUnLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("tabletype") == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String tabletype = String.valueOf(body.get("tabletype"));
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return auraBetLockUnLock(tabletype, id);
+		} catch (Exception e) {
+			log.error("Error processing auraBetLockUnLock POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
 		}
 	}
 	
@@ -6201,7 +6717,7 @@ public class EXmarketController {
 			rbean.setTitle("Oops...");
 			return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 		}
-		
+    
 		if (null == tabletype || !(tabletype.equals("L") || tabletype.equals("V"))) {
 			rbean.setMessage("Invalid Casino Type");
 			rbean.setType("error");
@@ -6303,6 +6819,22 @@ public class EXmarketController {
 //		
 //		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
+
+	@PostMapping(value = RouteConstants.CASINO_BET_UNLOCK, consumes = "application/json")
+	public ResponseEntity<Object> casinoBetUnLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("tabletype") == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String tabletype = String.valueOf(body.get("tabletype"));
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return casinoBetUnLock(tabletype, id);
+		} catch (Exception e) {
+			log.error("Error processing casinoBetUnLock POST", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	@RequestMapping(value = "/updateAddAutoFancy/{eventId}/{fancyType}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateAddAutoFancy(@PathVariable Integer eventId,@PathVariable String fancyType) {
@@ -6381,6 +6913,21 @@ public class EXmarketController {
 		responseBean.setMessage("Something went wrong");
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/updateMarketOddsStatus", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updateMarketOddsStatusByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("marketid") == null || body.get("oddsstatus") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String marketid = String.valueOf(body.get("marketid"));
+			String oddsstatus = String.valueOf(body.get("oddsstatus"));
+			return updateMarketOddsStatus(marketid, oddsstatus);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 	
 	@RequestMapping("/scoreApi/{eventId}")
@@ -6518,6 +7065,21 @@ public class EXmarketController {
 
 			return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 		}
+
+	   @RequestMapping(value = "/betLockMarket", method = RequestMethod.POST, consumes = "application/json")
+		public ResponseEntity<Object> betLockMarketByPayload(@RequestBody String rawBody) {
+			try {
+				HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+				if (body == null || body.get("id") == null) {
+					return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+				}
+				Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+				return betLockMarket(id);
+			} catch (Exception e) {
+				log.error("Error processing betLockMarket POST", e);
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+			}
+		}
 		
 		
 		
@@ -6547,6 +7109,21 @@ public class EXmarketController {
 			responseBean.setTitle("Oops...");
 
 			return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+		}
+
+		@RequestMapping(value = "/betUnLockMarket", method = RequestMethod.POST, consumes = "application/json")
+		public ResponseEntity<Object> betUnLockMarketByPayload(@RequestBody String rawBody) {
+			try {
+				HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+				if (body == null || body.get("id") == null) {
+					return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+				}
+				Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+				return betUnLockMarket(id);
+			} catch (Exception e) {
+				log.error("Error processing betUnLockMarket POST", e);
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+			}
 		}
 		
 		@RequestMapping(value = "/oddsSuspend/{id}", method = RequestMethod.POST)
@@ -6631,6 +7208,22 @@ public class EXmarketController {
 			responseBean.setTitle("Oops...");
 			return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 		}
+
+		@RequestMapping(value = "/updateFancyBetDelay", method = RequestMethod.POST, consumes = "application/json")
+		public ResponseEntity<Object> updateFancyBetDelayByPayload(@RequestBody String rawBody) {
+			try {
+				HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+				if (body == null || body.get("fancyid") == null || body.get("betDelay") == null) {
+					return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+				}
+				String fancyid = String.valueOf(body.get("fancyid"));
+				Integer betDelay = Integer.valueOf(String.valueOf(body.get("betDelay")));
+				return updateFancyBetDelay(fancyid, betDelay);
+			} catch (Exception e) {
+				log.error("Error processing updateFancyBetDelay POST", e);
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+			}
+		}
 		
 		@RequestMapping(value = "/displayMessage/{id}/{message}", method = RequestMethod.POST)
 		public ResponseEntity<Object> displayMessage(@PathVariable Integer id,@PathVariable String message) {
@@ -6653,6 +7246,22 @@ public class EXmarketController {
 			
 
 			return new ResponseEntity<Object>(responseBean, HttpStatus.OK);
+		}
+
+		@RequestMapping(value = "/displayMessage", method = RequestMethod.POST, consumes = "application/json")
+		public ResponseEntity<Object> displayMessageByPayload(@RequestBody String rawBody) {
+			try {
+				HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+				if (body == null || body.get("id") == null || body.get("message") == null) {
+					return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+				}
+				Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+				String message = String.valueOf(body.get("message"));
+				return displayMessage(id, message);
+			} catch (Exception e) {
+				log.error("Error processing displayMessage POST", e);
+				return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+			}
 		}
 
 		@RequestMapping(value = "/saveDaimondBookmaker/{eventId}", method = RequestMethod.POST)
@@ -6692,4 +7301,51 @@ public class EXmarketController {
 	   RedisService redisService;
 	   @Autowired
 	   EXUserRepository userRepository;
+
+	private HashMap<String, Object> parseAndDecryptPayload(String rawBody) throws Exception {
+		String token = resolveAccessToken();
+		if (token == null || token.isBlank()) {
+			throw new Exception("Missing or invalid JWT token");
+		}
+		if (!jwtTokenUtil.validateToken(token)) {
+			throw new Exception("Invalid JWT token");
+		}
+		// Parse and decrypt if encrypted
+		HashMap<String, Object> body = null;
+		if (rawBody != null && !rawBody.isBlank()) {
+			if ("1".equals(request.getHeader("X-Encrypted-Request"))) {
+				com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+				HashMap<String, String> encryptedBody = mapper.readValue(rawBody, HashMap.class);
+				String decryptedJson = transportEncryptionService.decryptForToken(token, encryptedBody.get("payload"));
+				body = mapper.readValue(decryptedJson, HashMap.class);
+			} else {
+				com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+				body = mapper.readValue(rawBody, HashMap.class);
+			}
+		}
+		return body;
+	}
+
+	private String resolveAccessToken() {
+		String authorization = request.getHeader("Authorization");
+		if (authorization != null && authorization.startsWith("Bearer ")) {
+			return authorization.substring(7).trim();
+		}
+
+		String xAuthToken = request.getHeader("X-Auth-Token");
+		if (xAuthToken != null && !xAuthToken.isBlank()) {
+			return xAuthToken.trim();
+		}
+
+		javax.servlet.http.Cookie[] cookies = request.getCookies();
+		if (cookies != null) {
+			for (javax.servlet.http.Cookie cookie : cookies) {
+				if ("jwtToken".equals(cookie.getName()) && cookie.getValue() != null && !cookie.getValue().isBlank()) {
+					return cookie.getValue().trim();
+				}
+			}
+		}
+
+		return null;
+	}
 }

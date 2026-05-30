@@ -64,7 +64,7 @@
 		<div class="modal-content">
 			<div class="modal-header">
 				<h4 class="modal-title">UserBook</h4>
-				<button type="button" class="close" data-dismiss="modal">×</button>
+				<button type="button" class="close" data-dismiss="modal">ï¿½</button>
 			</div>
 			<div class="modal-body" id="result-details" style="min-height: 300px; padding: 20px 15px!important; display:block;">
 				<div class="table-responsive" id="currentBets">
@@ -95,7 +95,8 @@
     	
   	  $.ajax({
   		    type:'POST',
-  			url:'<s:url value="/api/currentBetsNetExpo"/>'+"/"+userId,
+            url:'<s:url value="/api/currentBetsNetExpo"/>',
+            data: JSON.stringify({userId:userId}),
   			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) {
   				$("#currentBets").html('');

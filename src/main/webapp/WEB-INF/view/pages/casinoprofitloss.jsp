@@ -314,8 +314,9 @@ $(document).ready(function(){
 
               function userList() {	 
 					$.ajax({
-              			type:'GET',
-              			url:'<s:url value="/api/userByParentId/"/>'+'${user.id}',
+						type:'POST',
+						url:'<s:url value="/api/userByParentId"/>',
+						data: JSON.stringify({parentId:'${user.id}'}),
               			contentType:"application/json; charset=utf-8",
               			success: function(jsondata, textStatus, xhr) {
               				if(xhr.status == 200){
@@ -407,7 +408,9 @@ $(document).ready(function(){
             		$(".userdetail").html('');
             		  $.ajax({
             				type:'GET',
-            				url:'<s:url value="/api/userHerarchy/"/>'+betid,
+							url:'<s:url value="/api/userHerarchy"/>',
+							data: JSON.stringify({id:betid}),
+							contentType:"application/json; charset=utf-8",
             				contentType:"application/json; charset=utf-8",
             				success: function(jsondata, textStatus, xhr) {
             		

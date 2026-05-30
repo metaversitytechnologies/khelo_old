@@ -73,8 +73,10 @@
     			 $("#userdetail").html('');
 			   	 $.ajax({
 			   	 
-						type:'GET',
-						url:'<s:url value="/api/searchUserdetail/"/>'+userid,
+						type:'POST',
+						url:'<s:url value="/api/searchUserdetail"/>',
+						data: JSON.stringify({userid:userid}),
+						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							
 							if(xhr.status ==200){

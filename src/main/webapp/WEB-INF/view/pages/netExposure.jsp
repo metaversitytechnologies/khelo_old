@@ -157,8 +157,12 @@ $(document).ready(function(){
   function NetExpo(sportId,inPlay){
 	  $("#data_sport").append('<div class="loader"></div>')	
     		$.ajax({
-   			type:'GET',
-   			url:'<s:url value="/api/netExposure/"/>'+inPlay+"/"+sportId,
+			type:'POST',
+			url:'<s:url value="/api/netExposure"/>',
+			data: JSON.stringify({
+				inPlay: inPlay,
+				sportId: sportId
+			}),
  			dataType: "json",
  			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) {
@@ -179,7 +183,8 @@ $(document).ready(function(){
 		
 		$.ajax({
 			type:'POST',
-			url:'<s:url value="/api/stopStartMarketOdds/"/>'+status+"/"+marketId,
+			url:'<s:url value="/api/stopStartMarketOdds"/>',
+			data:{stopMarketOdds:status,marketId:marketId},
 			dataType: "json",
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {

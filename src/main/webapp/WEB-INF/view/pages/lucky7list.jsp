@@ -27,7 +27,10 @@ var sportId ='${sportId}';
   function getActiveEventListBySportId(sportId)
   { 
  		$.ajax({
- 			url:'<s:url value="/api/getActiveEventListBySport?sportid="/>'+sportId+"&status="+true,
+			type:'POST',
+			url:'<s:url value="/api/getActiveEventListBySport"/>',
+			data: JSON.stringify({sportid:sportId,status:true}),
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 
 				console.log(jsondata)

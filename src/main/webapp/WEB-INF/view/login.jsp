@@ -111,22 +111,24 @@
 		});
  });
 	
- function selfLogoutUser(){
-
-	    $.ajax({
-	   			url:'<s:url value="/api/logout?id="/>'+"${user.id}",
-	  			success: function(jsondata, textStatus, xhr) {
-	  				if(xhr.status == 200){
-	  					$.removeCookie("pop");
-	  					location.replace("<s:url value="/login"/>")	  	
-	 	  				//$.removeCookie("pop");
-	 	  				
-	  				}
-	    		}
-	    	});
-	    
-	 	  
-	    }
+ async function selfLogoutUser(){
+		try {
+			var response = await fetch('<s:url value="/api/logout?id="/>' + "${user.id}", {
+				method: 'POST',
+				headers: {
+					'Accept': 'application/json',
+					'X-Internal-Method-Override': 'GET'
+				},
+				credentials: 'same-origin'
+			});
+			if (response.status === 200) {
+				$.removeCookie("pop");
+				location.replace("<s:url value="/login"/>");
+			}
+		} catch (e) {
+			console.log('selfLogoutUser failed', e);
+		}
+	}
  $.removeCookie("pop");
 </script>
 </body>

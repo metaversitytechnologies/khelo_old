@@ -83,8 +83,10 @@
     	     
     	     
     	      $.ajax({
-    					type:'PUT',
-    					url:'<s:url value="api/updateFancy"/>?id='+fancyid,
+    					type:'POST',
+    					url:'<s:url value="api/updateFancy"/>',
+    					data: JSON.stringify({id:fancyid}),
+    					encryptRequest:true,
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
         						showMessage(jsondata.message,jsondata.type,jsondata.title);    							
@@ -115,10 +117,13 @@
     	          $("#fancylist").html('');
     	         $("#fancylist").show();
     		     	
-    		    $.when(	 
-    		    	$.ajax({
-    	   			type:'GET',
-    	   			url:'<s:url value="/api/getLotusEventList?eventid="/>'+$("#eventidtext").val()+"&fancyprovider=RS",
+			    $.when(	 
+			    	$.ajax({
+		   			type:'POST',
+				url:'<s:url value="/api/getLotusEventList"/>',
+				data: JSON.stringify({eventid:$("#eventidtext").val(),fancyprovider:'RS'}),
+					encryptRequest:true,
+				contentType:"application/json; charset=utf-8",
     	   			success: function(jsondata, textStatus, xhr) {
     	    				   $('#fancylist').html('');
     	    					var source   = $("#fancylotushandle").html();

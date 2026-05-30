@@ -596,7 +596,8 @@
     		
         		$.ajax({
         			type:'GET',
-        			url:'<s:url value="/api/getBetResults?resultid="/>'+"${resultid}"+"&page="+page+"&count=200",
+        			url:'<s:url value="/api/getBetResults"/>',
+        			data:{resultid:"${resultid}",page:page,count:200},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status == 200)
         				{
@@ -640,7 +641,8 @@
         	$("#supermastername").val(supermastername);
         		$.ajax({
         			type:'GET',
-        			url:'<s:url value="/api/getMasterComm?resultid="/>'+"${resultid}"+"&supermastername="+supermastername+"&subadminname="+$("#subadminname").val(),
+        			url:'<s:url value="/api/getMasterComm"/>',
+        			data:{resultid:"${resultid}",supermastername:supermastername,subadminname:$("#subadminname").val()},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status == 200)
         				{
@@ -659,7 +661,8 @@
         {		    
         		$.ajax({
         			type:'GET',
-        			url:'<s:url value="/api/getSubadminComm?resultid="/>'+"${resultid}",
+        			url:'<s:url value="/api/getSubadminComm"/>',
+        			data:{resultid:"${resultid}"},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status == 200)
         				{
@@ -679,7 +682,8 @@
         
         		$.ajax({
         			type:'GET',
-        			url:'<s:url value="/api/getSupermasterComm?resultid="/>'+"${resultid}"+"&subadminname="+subadminname+"&subadminid="+subadminid,
+        			url:'<s:url value="/api/getSupermasterComm"/>',
+        			data:{resultid:"${resultid}",subadminname:subadminname,subadminid:subadminid},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status == 200)
         				{
@@ -699,7 +703,8 @@
         	$("#mastername").val(mastername);
         		$.ajax({
         			type:'GET',
-        			url:'<s:url value="/api/getDealerComm?resultid="/>'+"${resultid}&mastername="+mastername+"&supermastername="+$("#supermastername").val()+"&subadminname="+$("#subadminname").val(),
+        			url:'<s:url value="/api/getDealerComm"/>',
+        			data:{resultid:"${resultid}",mastername:mastername,supermastername:$("#supermastername").val(),subadminname:$("#subadminname").val()},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status == 200)
         				{
@@ -720,7 +725,8 @@
         	
         		$.ajax({
         			type:'GET',
-        			url:'<s:url value="/api/getResultUserComm?resultid="/>'+"${resultid}&dealername="+dealername,
+        			url:'<s:url value="/api/getResultUserComm"/>',
+        			data:{resultid:"${resultid}",dealername:dealername},
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status == 200)
         				{

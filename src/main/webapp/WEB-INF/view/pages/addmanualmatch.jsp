@@ -249,8 +249,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+        type:'POST',
+        url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+        data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -275,8 +276,9 @@
 	var i=0;
  	 $.ajax({
    	 
-			type:'GET',
-			url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+      type:'POST',
+      url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+      data: JSON.stringify({type:type}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				
@@ -304,8 +306,9 @@ function getMaxBet(type) {
 	var i=0;
  	 $.ajax({
    	 
-			type:'GET',
-			url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+      type:'POST',
+      url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+      data: JSON.stringify({type:type}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				

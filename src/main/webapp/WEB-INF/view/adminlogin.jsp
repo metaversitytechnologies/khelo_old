@@ -196,69 +196,137 @@ $("#logo").html(appName);
        });
 	 
 }
- function selfLogoutUser(){
-
-	    $.ajax({
-	   			url:'<s:url value="/api/logout?id="/>'+"${user.id}",
-	  			success: function(jsondata, textStatus, xhr) {
-	  				if(xhr.status == 200){
-      				try { localStorage.removeItem("jwtToken"); } catch (e) {}
-	  					$.removeCookie("pop");
-	  					location.replace("<s:url value="/login"/>")	  	
-	 	  				//$.removeCookie("pop");
-	 	  				
-	  				}
-	    		}
-	    	});
-	    
-	 	  
-	    }
-function adminLogin(){
-	data = {userid:$("#userid").val(),password:$("#password").val(),} 
-	
-	$.ajax({
-	type:'POST',
-	url:'<s:url value="/api/loginadmin"/>',
-	data: JSON.stringify(data),
-	dataType: "json",
-	contentType:"application/json; charset=utf-8",
-	
-			success: function(jsondata, textStatus, xhr) {
-				if(xhr.status == 200){
-        var headerToken = xhr.getResponseHeader("X-Auth-Token");
-        var bodyToken = jsondata.token;
-        if (headerToken || bodyToken) {
-          var effectiveToken = headerToken || bodyToken;
-          console.log("JWT Token:", effectiveToken);
-          try { localStorage.setItem("jwtToken", effectiveToken); } catch (e) {}
-        }
-				if(jsondata.type =="error"){
-					
-					showMessage(jsondata.message,jsondata.type,jsondata.title);
-				}else{
-					if (jsondata.message == 'oldpass'){
-						location.replace("<s:url value="/api/firstloingpasschange"/>")
-					} else if (jsondata.message == 'authotprequired') {
-            try {
-              localStorage.setItem("pendingLoginUser", $("#userid").val());
-              localStorage.setItem("pendingLoginPass", $("#password").val());
-            } catch (e) {}
-						location.replace("<s:url value="/api/secureOtpLogin"/>")
-					} else {
-            try {
-              localStorage.removeItem("pendingLoginUser");
-              localStorage.removeItem("pendingLoginPass");
-            } catch (e) {}
-						location.replace("<s:url value="/adminlogin"/>")
-					}
-					
-				}
-	  					  	
-				}
-		}
-	});
+ async function selfLogoutUser(){
+    try {
+      var response = await fetch('<s:url value="/api/logout?id="/>' + "${user.id}", {
+        method: 'POST',
+        headers: {
+			'Accept': 'application/json',
+			'X-Internal-Method-Override': 'GET'
+        },
+        credentials: 'same-origin'
+      });
+      if (response.status === 200) {
+        try { localStorage.removeItem("jwtToken"); } catch (e) {}
+        $.removeCookie("pop");
+        location.replace("<s:url value="/login"/>");
+      }
+    } catch (e) {
+      console.log('selfLogoutUser failed', e);
+    }
+  }
+function supportsLoginEncryption(){
+	return !!(window.crypto && window.crypto.subtle && window.TextEncoder);
 }
 
+function bytesToBase64(bytes){
+	var binary = '';
+	var chunkSize = 0x8000;
+	for (var i = 0; i < bytes.length; i += chunkSize) {
+		var chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+		binary += String.fromCharCode.apply(null, chunk);
+	}
+	return window.btoa(binary);
+}
+
+var loginTransportKeyPromise = null;
+
+async function fetchLoginTransportKey(){
+	if (!loginTransportKeyPromise) {
+		loginTransportKeyPromise = fetch('<s:url value="/api/auth/encryption/public-key"/>', {
+      method: 'POST',
+      headers: {
+        'X-Internal-Method-Override': 'GET'
+      },
+			credentials: 'same-origin'
+		}).then(function(response) {
+			return response.json();
+		});
+	}
+	return loginTransportKeyPromise;
+}
+
+async function importLoginTransportPublicKey(){
+	var keyPayload = await fetchLoginTransportKey();
+	var binaryKey = window.atob(keyPayload.publicKey);
+	var keyBytes = new Uint8Array(binaryKey.length);
+	for (var i = 0; i < binaryKey.length; i++) {
+		keyBytes[i] = binaryKey.charCodeAt(i);
+	}
+	return window.crypto.subtle.importKey('spki', keyBytes.buffer, {
+		name: 'RSA-OAEP',
+		hash: 'SHA-256'
+	}, false, ['encrypt']);
+}
+
+async function buildEncryptedLoginPayload(data){
+	var publicKey = await importLoginTransportPublicKey();
+	var payloadBytes = new TextEncoder().encode(JSON.stringify(data));
+	var encryptedBytes = await window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, payloadBytes);
+	return { payload: bytesToBase64(new Uint8Array(encryptedBytes)) };
+}
+
+async function submitLoginPayload(data){
+	var headers = {
+		'Accept': 'application/json',
+		'Content-Type': 'application/json; charset=utf-8'
+	};
+  if (!supportsLoginEncryption()) {
+    throw new Error('Secure transport is unavailable in this browser/context');
+  }
+  headers['X-Encrypted-Login'] = '1';
+  var body = JSON.stringify(await buildEncryptedLoginPayload(data));
+	var response = await fetch('<s:url value="/api/loginadmin"/>', {
+		method: 'POST',
+		headers: headers,
+		body: body,
+		credentials: 'same-origin'
+	});
+	var responseData = await response.json();
+	return {
+		status: response.status,
+		data: responseData,
+		headers: response.headers
+	};
+}
+
+async function adminLogin(){
+	var data = {userid:$("#userid").val(),password:$("#password").val()};
+	try {
+		var result = await submitLoginPayload(data);
+		var jsondata = result.data || {};
+		if(result.status == 200){
+			var headerToken = result.headers.get('X-Auth-Token');
+			var bodyToken = jsondata.token;
+			if (headerToken || bodyToken) {
+				var effectiveToken = headerToken || bodyToken;
+				console.log("JWT Token:", effectiveToken);
+				try { localStorage.setItem("jwtToken", effectiveToken); } catch (e) {}
+			}
+			if(jsondata.type =="error"){
+				showMessage(jsondata.message,jsondata.type,jsondata.title);
+			}else{
+				if (jsondata.message == 'oldpass'){
+					location.replace('<s:url value="/api/firstloingpasschange"/>');
+				} else if (jsondata.message == 'authotprequired') {
+					try {
+						localStorage.setItem("pendingLoginUser", $("#userid").val());
+						localStorage.setItem("pendingLoginPass", $("#password").val());
+					} catch (e) {}
+					location.replace('<s:url value="/api/secureOtpLogin"/>');
+				} else {
+					try {
+						localStorage.removeItem("pendingLoginUser");
+						localStorage.removeItem("pendingLoginPass");
+					} catch (e) {}
+					location.replace('<s:url value="/adminlogin"/>');
+				}
+			}
+		}
+  } catch (e) {
+    showMessage('Secure login requires modern browser crypto support (HTTPS/secure context)','error','Oops...');
+	}
+}
 
 window.onload = function() {
 	var domain = window.location.hostname;
@@ -270,7 +338,7 @@ window.onload = function() {
 	}
 	domain = domain.split('.')[0];
 	$('#domainidspan').text(domain.toUpperCase());
-	};
+};
 
 </script>
     </body>

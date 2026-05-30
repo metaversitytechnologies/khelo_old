@@ -367,8 +367,10 @@ function showMarketBymatch(eventid,isactive,status,matchaname){
      $("#matchname").val(matchaname).val();
     
      			$.ajax({
-    					type:'GET',
-    					url:'<s:url value="api/getActiveMarketListByEvent"/>?eventid='+eventid+'&isactive='+isactive+'&status='+status+'&subadminid='+subadminid,
+	    				type:'POST',
+	    				url:'<s:url value="/api/getActiveMarketListByEvent"/>',
+	    				data: JSON.stringify({eventid:eventid,eventId:eventid,isactive:isactive,status:status,subadminid:subadminid}),
+	    				encryptRequest:true,
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
     						if(xhr.status == 200){     

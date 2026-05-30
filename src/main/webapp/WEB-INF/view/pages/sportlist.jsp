@@ -250,9 +250,10 @@
     	    	  $("#page-wrapper").append('<div class="loader"></div>') 
     	    	 
     	    	 $.ajax({
-    					type:'PUT',
+    					type:'POST',
     					url:'<s:url value="api/updateSport"/>',
     					data: JSON.stringify(data),
+    					encryptRequest:true,
     					dataType: "json",
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {

@@ -45,7 +45,9 @@
       	
    		$.ajax({
   	   			type:'POST',
-  	   			url:'<s:url value="/api/matchFancyStatus/"/>'+'${eventid}',
+	  			url:'<s:url value="/api/matchFancyStatus"/>',
+	  			data: JSON.stringify({eventId:${eventid}}),
+	  			contentType:"application/json; charset=utf-8",
   	  			success: function(jsondata, textStatus, xhr) {
   	  				console.log("Test: "+jsondata.fancypause)
   	    				if(xhr.status == 200)
@@ -97,7 +99,9 @@
     	
  		$.ajax({
 	   			type:'POST',
-	   			url:'<s:url value="/api/betLockMatch/"/>'+'${eventid}',
+	   			url:'<s:url value="/api/betLockMatch"/>',
+	   			data: JSON.stringify({eventId:${eventid}}),
+	   			contentType:"application/json; charset=utf-8",
 	  			success: function(jsondata, textStatus, xhr) {
 	    				if(xhr.status == 200)
 	    				{   

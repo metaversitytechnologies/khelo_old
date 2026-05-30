@@ -104,6 +104,48 @@ public class ExFancyController {
 	HttpServletRequest request;
 
 	@Autowired
+	com.exchange.security.JwtTokenUtil jwtTokenUtil;
+
+	@Autowired
+	com.exchange.security.TransportEncryptionService transportEncryptionService;
+
+	private HashMap<String, Object> parseAndDecryptPayload(String rawBody) throws Exception {
+		if (rawBody == null || rawBody.isBlank()) {
+			return null;
+		}
+		String token = null;
+		String authorization = request.getHeader("Authorization");
+		if (authorization != null && authorization.startsWith("Bearer ")) {
+			token = authorization.substring(7).trim();
+		}
+		if (token == null || token.isBlank()) {
+			String xAuth = request.getHeader("X-Auth-Token");
+			if (xAuth != null && !xAuth.isBlank()) token = xAuth.trim();
+		}
+		if (token == null || token.isBlank()) {
+			javax.servlet.http.Cookie[] cookies = request.getCookies();
+			if (cookies != null) {
+				for (javax.servlet.http.Cookie c : cookies) {
+					if ("jwtToken".equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
+						token = c.getValue().trim();
+						break;
+					}
+				}
+			}
+		}
+		if (token == null || token.isBlank()) throw new Exception("Missing or invalid JWT token");
+		if (!jwtTokenUtil.validateToken(token)) throw new Exception("Invalid JWT token");
+		com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+		if ("1".equals(request.getHeader("X-Encrypted-Request"))) {
+			HashMap<String, String> encryptedBody = mapper.readValue(rawBody, HashMap.class);
+			String decryptedJson = transportEncryptionService.decryptForToken(token, encryptedBody.get("payload"));
+			return mapper.readValue(decryptedJson, HashMap.class);
+		} else {
+			return mapper.readValue(rawBody, HashMap.class);
+		}
+	}
+
+	@Autowired
 	LiabilityRepository liabilityRepository;
 
 	@Autowired
@@ -249,6 +291,21 @@ public class ExFancyController {
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
+
+	@RequestMapping(value = "/getFancyResult", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getFancyResultByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("startpage") == null || body.get("endpage") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer startpage = Integer.valueOf(String.valueOf(body.get("startpage")));
+			Integer endpage = Integer.valueOf(String.valueOf(body.get("endpage")));
+			return getFancyResult(startpage, endpage);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	
 	@RequestMapping(value = "/getFancyResultByMatch/{startpage}/{endpage}/{matchId}", method = RequestMethod.GET)
@@ -305,6 +362,22 @@ public class ExFancyController {
 		responseBean.setMessage("Something went wrong");
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/getFancyResultByMatch", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getFancyResultByMatchByPayload(@RequestBody HashMap<String, Object> body) {
+		try {
+			if (body == null || body.get("matchId") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer startpage = body.get("startpage") != null ? Integer.valueOf(String.valueOf(body.get("startpage"))) : 0;
+			Integer endpage = body.get("endpage") != null ? Integer.valueOf(String.valueOf(body.get("endpage"))) : 100;
+			Integer matchId = Integer.valueOf(String.valueOf(body.get("matchId")));
+			return getFancyResult(startpage, endpage, matchId);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
 	}
 
 	@RequestMapping(value = "/placeFancyBet", method = RequestMethod.POST, consumes = "application/json")
@@ -956,6 +1029,21 @@ public class ExFancyController {
 		responseBean.setTitle("Oops..");
 		return new ResponseEntity<ResponseBean>(responseBean, HttpStatus.BAD_REQUEST);
 	}
+
+	@RequestMapping(value = "/suspendFancy", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<?> suspendFancyByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyid") == null || body.get("eventid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String fancyid = String.valueOf(body.get("fancyid"));
+			Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+			return suspendFancy(fancyid, eventid);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	
 	
@@ -1036,6 +1124,19 @@ public class ExFancyController {
 		responseBean.setTitle("Oops..");
 		return new ResponseEntity<ResponseBean>(responseBean, HttpStatus.BAD_REQUEST);
 	}
+
+	@RequestMapping(value = "/suspendAllFancy", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<?> suspendAllFancyByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyids") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return suspendAllFancy(String.valueOf(body.get("fancyids")));
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	
 	@RequestMapping(value = "/rollbackSuspendedFancy", method = RequestMethod.PUT)
@@ -1052,6 +1153,11 @@ public class ExFancyController {
     			 fancybean.setIsActive(true);
     			 fancybean.setStatus(EXConstants.fancyOpen);
         		 fancyRepository.save(fancybean);
+
+				 responseBean.setType("success");
+				 responseBean.setMessage("Fancy rollback successfully");
+				 responseBean.setTitle("Success");
+				 return new ResponseEntity<ResponseBean>(responseBean, HttpStatus.OK);
         	 }
 			
          }
@@ -1061,6 +1167,21 @@ public class ExFancyController {
 		responseBean.setTitle("Oops..");
 		return new ResponseEntity<ResponseBean>(responseBean, HttpStatus.BAD_REQUEST);
 	
+	}
+
+	@RequestMapping(value = "/rollbackSuspendedFancy", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<?> rollbackSuspendedFancyByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyid") == null || body.get("eventid") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String fancyid = String.valueOf(body.get("fancyid"));
+			Integer eventid = Integer.valueOf(String.valueOf(body.get("eventid")));
+			return rollbackSuspendedFancy(fancyid, eventid);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 	
 	@RequestMapping(value = "/getSuspendedFancy", method = RequestMethod.GET)
@@ -1114,6 +1235,24 @@ public class ExFancyController {
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
 	}
+
+	@RequestMapping(value = "/findByEventidAndStatus", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> findByEventidAndStatusByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) {
+				return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
+			}
+			Object eventValue = body.get("eventId") != null ? body.get("eventId") : body.get("eventid");
+			if (eventValue == null || String.valueOf(eventValue).isBlank()) {
+				return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
+			}
+			Integer eventId = Integer.valueOf(String.valueOf(eventValue));
+			return findByEventidAndStatus(eventId);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	
 	
@@ -1148,10 +1287,9 @@ public class ExFancyController {
 	
 	
 	@RequestMapping(value = "/deleteFancyBetBySeries", method = RequestMethod.DELETE)
-	public ResponseEntity<?> deleteFancyBetBySeries(@RequestParam String fancyid,@RequestParam Integer start,@RequestParam Integer end,@RequestParam String deletePass) throws Exception {
+	public ResponseEntity<?> deleteFancyBetBySeries(@RequestParam String fancyid,@RequestParam Integer start,@RequestParam Integer end,@RequestParam(required = false) String deletePass) throws Exception {
 
 		ResponseBean responseBean = new ResponseBean();
-		//ExMatchOddsBet placeBet = new ExMatchOddsBet();
 		UserLiability liability = new UserLiability();
 		
 		DecimalFormat df = new DecimalFormat("#0.00");
@@ -1159,14 +1297,30 @@ public class ExFancyController {
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 
 		if (usersession != null) {
-			if(deletePass.equalsIgnoreCase("rahulgandhi")) {
-//				responseBean	 = exfancyBetService.deleteFancyBetBySeries(fancyid, start, end, usersession);
+			if(deletePass != null && deletePass.equalsIgnoreCase("rahulgandhi")) {
 				responseBean = exBetService.deleteMarketBetBySeries(fancyid, start, end, usersession);
 			}
-			
 		}
 		
 		return new ResponseEntity<ResponseBean>(responseBean, HttpStatus.OK);
+	}
+
+	@org.springframework.web.bind.annotation.PostMapping(value = "/deleteFancyBetBySeries", consumes = "application/json")
+	public ResponseEntity<?> deleteFancyBetBySeriesByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyid") == null || body.get("start") == null || body.get("end") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String fancyid = String.valueOf(body.get("fancyid"));
+			Integer start = Integer.valueOf(String.valueOf(body.get("start")));
+			Integer end = Integer.valueOf(String.valueOf(body.get("end")));
+			String deletePass = body.get("deletePass") != null ? String.valueOf(body.get("deletePass")) : null;
+			return deleteFancyBetBySeries(fancyid, start, end, deletePass);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@Autowired
@@ -1191,7 +1345,7 @@ public class ExFancyController {
 		return new ResponseEntity<ResponseBean>(responseBean, HttpStatus.OK);
 	}
 	
-	@RequestMapping(value = "/getFancyBetBySeries", method = RequestMethod.DELETE)
+	@RequestMapping(value = "/getFancyBetBySeries", method = {RequestMethod.DELETE, RequestMethod.POST})
 	public ResponseEntity<Object> getFancyBetBySeries(@RequestParam String fancyid,@RequestParam Integer start,@RequestParam Integer end) {
 
 		
@@ -1205,6 +1359,23 @@ public class ExFancyController {
 			
 		}
 		return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
+	}
+
+	@org.springframework.web.bind.annotation.PostMapping(value = "/getFancyBetBySeries", consumes = "application/json")
+	public ResponseEntity<Object> getFancyBetBySeriesByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("fancyid") == null || body.get("start") == null || body.get("end") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String fancyid = String.valueOf(body.get("fancyid"));
+			Integer start = Integer.valueOf(String.valueOf(body.get("start")));
+			Integer end = Integer.valueOf(String.valueOf(body.get("end")));
+			return getFancyBetBySeries(fancyid, start, end);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 	
 
@@ -2623,6 +2794,14 @@ public class ExFancyController {
 		}
 		
 		return new ResponseEntity<Object>(fancy,HttpStatus.OK);	
+	}
+
+	@RequestMapping(value = "/fancyRollBackDetail", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> fancyRollBackDetailByPayload(@RequestBody HashMap<String, Object> body) throws Exception {
+		if (body == null || body.get("fancyId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return fancyRollBackDetail(String.valueOf(body.get("fancyId")));
 	}
 }
 

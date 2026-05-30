@@ -116,8 +116,11 @@
     {
     	
     	$.ajax({
-			type:'GET',
-			url:'<s:url value="api/user/${user.id}/"/>'+3,
+			type:'POST',
+			url:'<s:url value="/api/user"/>',
+			data: JSON.stringify({parentid:'${user.id}',usertype:3,active:true}),
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 			{
 			

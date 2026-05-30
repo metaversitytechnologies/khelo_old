@@ -159,8 +159,11 @@
             	
             	
             	$.ajax({
-        			type:'GET',
-        			url:'<s:url value="api/getChild/"/>'+childtype+"/Dn",
+        			type:'POST',
+        			url:'<s:url value="/api/getChild"/>',
+        			data: JSON.stringify({childtype:childtype,downlinetype:'Dn'}),
+        			dataType: "json",
+        			contentType:"application/json; charset=utf-8",
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status==200){
         					
@@ -182,8 +185,11 @@
             
             
             	$.ajax({
-        			type:'GET',
-        			url:'<s:url value="api/user/${user.id}/"/>'+value+"?active=true",
+        			type:'POST',
+        			url:'<s:url value="/api/user"/>',
+        			data: JSON.stringify({parentid:'${user.id}',usertype:value,active:true}),
+        			dataType: "json",
+        			contentType:"application/json; charset=utf-8",
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status==200){
         					
@@ -206,8 +212,11 @@
             	$("#masterid").val(id);
             	var childtype =$("#childtype").val();
             	$.ajax({
-        			type:'GET',
-        			url:'<s:url value="api/getUserDetail/"/>'+id+"/"+childtype,
+        			type:'POST',
+        			url:'<s:url value="/api/getUserDetail"/>',
+        			data: JSON.stringify({userid:id,childtype:childtype}),
+        			dataType: "json",
+        			contentType:"application/json; charset=utf-8",
         			success: function(jsondata, textStatus, xhr) {
         				if(xhr.status==200){
         					var obj = jsondata;

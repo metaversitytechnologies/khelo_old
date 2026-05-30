@@ -1,6 +1,7 @@
 package com.exchange.api.controller;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import org.apache.log4j.Logger;
 import org.json.JSONArray;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -114,6 +116,14 @@ public class EXBetfairMarketController {
 		}
 		return new ResponseEntity<Object>(list,HttpStatus.OK);
 
+	}
+
+	@RequestMapping(value = "/matchMarketList", method = org.springframework.web.bind.annotation.RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<?> matchMarketListByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("eventid") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return matchMarketList(String.valueOf(body.get("eventid")));
 	}
 	
 	

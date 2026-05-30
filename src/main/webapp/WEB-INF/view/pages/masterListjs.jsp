@@ -46,8 +46,10 @@
     function userList(userlist){
     	$(".account-container").append('<div class="loader"></div>')   
     	$.ajax({
-			type:'GET',
-			url:'<s:url value="/api/user/${user.id}/"/>'+5+"?active=true&type=All&isaccountclosed="+userlist,
+			type:'POST',
+			url:'<s:url value="/api/user"/>',
+			data: JSON.stringify({ parentid: '${user.id}', usertype: 5, active: true, type: 'All', isaccountclosed: userlist }),
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 			     $("#userListDivMaster").html('');
 				 var source   = $("#subadminHandler").html();
@@ -208,8 +210,11 @@
      
     function getParentChildBalance(childId,parentId,type){
     	$.ajax({
-			type:'GET',
-			url:'<s:url value="/api/getParentChildBalance/"/>'+childId+"/"+parentId+"/"+type,
+			type:'POST',
+			url:'<s:url value="/api/getParentChildBalance"/>',
+			data: JSON.stringify({childId:childId,parentId:parentId,type:type}),
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 			
 				 $("#oldcredit").val(jsondata.availableBcreditRefChild);
@@ -241,8 +246,12 @@
     	$("#userListDivMaster").html('<div class="loader"></div>');
 	 
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/betLockByParent/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/betLockByParent"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -262,8 +271,12 @@
     	$("#userListDivMaster").html('<div class="loader"></div>');
 	 
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/betUnLockByParent/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/betUnLockByParent"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -284,8 +297,12 @@
         	$("#userListDivMaster").html('<div class="loader"></div>');
 	 
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/betLockByParent/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/betLockByParent"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -305,8 +322,12 @@
     	$("#userListDivMaster").html('<div class="loader"></div>');
 	 
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/betUnLockByParent/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/betUnLockByParent"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -328,8 +349,12 @@
     	$("#userListDivMaster").html('<div class="loader"></div>');
 	 
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/casinoBetLockByParent/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/casinoBetLockByParent"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -349,8 +374,12 @@
     	$("#userListDivMaster").html('<div class="loader"></div>');
 	 
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/casinobetUnLockByParent/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/casinobetUnLockByParent"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -370,8 +399,12 @@
     	$("#masterTable").html('<div class="loader"></div>')
     	
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/accountLock/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/accountLock"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -393,7 +426,11 @@
 	 
     	$.ajax({
     		type:'POST',
-    		url:'<s:url value="api/casinoBetLock/"/>'+type+"/"+userId,
+			url:'<s:url value="/api/casinoBetLock"/>',
+			data: JSON.stringify({tabletype:type,id:userId}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -413,7 +450,11 @@
 	 
     	$.ajax({
     		type:'POST',
-    		url:'<s:url value="api/casinoBetUnLock/"/>'+type+"/"+userId,
+			url:'<s:url value="/api/casinoBetUnLock"/>',
+			data: JSON.stringify({tabletype:type,id:userId}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -434,7 +475,11 @@
     	type = 'L';
     	$.ajax({
     		type:'POST',
-    		url:'<s:url value="api/auraBetLockUnLock/"/>'+type+"/"+userId,
+			url:'<s:url value="/api/auraBetLockUnLock"/>',
+			data: JSON.stringify({tabletype:type,id:userId}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -454,7 +499,11 @@
     	type = 'UL';
     	$.ajax({
     		type:'POST',
-    		url:'<s:url value="api/auraBetLockUnLock/"/>'+type+"/"+userId,
+			url:'<s:url value="/api/auraBetLockUnLock"/>',
+			data: JSON.stringify({tabletype:type,id:userId}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -486,8 +535,12 @@
      	       	
      	       	
      	    	 $.ajax({
-     	    		type:'PUT',
-     	    		url:'<s:url value="api/accouCloseByParent/"/>'+parentid,
+     	    		type:'POST',
+		    			url:'<s:url value="/api/accouCloseByParent"/>',
+		    			data: JSON.stringify({id:parentid}),
+		    			encryptRequest:true,
+		    			dataType: "json",
+		    			contentType:"application/json; charset=utf-8",
      	    		success: function(jsondata, textStatus, xhr) 
      	    		{
      	    			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -527,8 +580,12 @@
 	    		$("#masterTable").html('<div class="loader"></div>')
 	       	
 	       	 $.ajax({
-	    		type:'PUT',
-	    		url:'<s:url value="api/accountOpenByParent/"/>'+parentid,
+	    		type:'POST',
+	    		url:'<s:url value="/api/accountOpenByParent"/>',
+	    		data: JSON.stringify({id:parentid}),
+	    		encryptRequest:true,
+	    		dataType: "json",
+	    		contentType:"application/json; charset=utf-8",
 	    		success: function(jsondata, textStatus, xhr) 
 	    		{
 	    			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -553,8 +610,12 @@
     function accountUnLockByParent(parentid){
     	$("#masterTable").html('<div class="loader"></div>')
     	$.ajax({
-    		type:'PUT',
-    		url:'<s:url value="api/accountUnLock/"/>'+parentid,
+    		type:'POST',
+			url:'<s:url value="/api/accountUnLock"/>',
+			data: JSON.stringify({id:parentid}),
+			encryptRequest:true,
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
     		success: function(jsondata, textStatus, xhr) 
     		{
     			showMessage(jsondata.message,jsondata.type,jsondata.title);

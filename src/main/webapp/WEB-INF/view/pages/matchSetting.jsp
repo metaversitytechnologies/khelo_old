@@ -126,8 +126,11 @@
 
     function subadminList(){
     	$.ajax({
-			type:'GET',
-			url:'<s:url value="api/user/${user.id}/"/>'+5+"?active=true",
+			type:'POST',
+			url:'<s:url value="/api/user"/>',
+			data: JSON.stringify({parentid:'${user.id}',usertype:5,active:true}),
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status==200){
 					
@@ -148,8 +151,8 @@
 
 		$.ajax({
 			type : 'GET',
-			url : '<s:url value="api/getMatchList?marketname="/>' + marketname
-					+ '&isactive=' + isactive+"&appid="+appid,
+			url : '<s:url value="/api/getMatchList"/>',
+			data : {marketname:marketname,isactive:isactive,appid:appid},
 			success : function(jsondata, textStatus, xhr) {
 				{
 					if (xhr.status == 200) {
@@ -176,7 +179,8 @@
  	     
     	     $.ajax({
 	    					type:'GET',
-	    					url:'<s:url value="api/getMatchList?marketname="/>'+marketname+'&isactive='+isactive+"&appid="+appid,
+	    				url:'<s:url value="/api/getMatchList"/>',
+	    				data:{marketname:marketname,isactive:isactive,appid:appid},
 	    					//url:'http://localhost/api/getMatchList?marketname='+marketname+'&isactive='+isactive,
 	    					success: function(jsondata, textStatus, xhr) {
 	    					{
@@ -272,7 +276,8 @@
 		      if (isConfirm) {		 	
 			 		$.ajax({
 			 			type:'POST',
-			 			url:'<s:url value="/api/changeMatchProvider?eventid="/>'+id,
+		 			url:'<s:url value="/api/changeMatchProvider"/>',
+		 			data:{eventid:id},
 						success: function(jsondata, textStatus, xhr) {
 							showMessage(jsondata.message,jsondata.type,jsondata.title);
 							if($("#selectMatch").val() == "Active"){

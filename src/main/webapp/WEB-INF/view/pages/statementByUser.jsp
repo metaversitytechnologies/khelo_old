@@ -168,8 +168,15 @@
               	  $("#statement").html('');
                    
               		$.ajax({
-              			type:'GET',
-              			url:'<s:url value="/api/getStatementByUser"/>/'+'${user.userid}'+"/"+startDate+"/"+endDate+"/"+$("#reportType").val()+"/"+childid,
+	              		type:'POST',
+	              		url:'<s:url value="/api/getStatementByUser"/>',
+	              		data: JSON.stringify({
+	              			userId:'${user.userid}',
+	              			startDate:startDate,
+	              			endDate:endDate,
+	              			reportType:$("#reportType").val(),
+	              			childid:childid
+	              		}),
               			contentType:"application/json; charset=utf-8",
               			success: function(jsondata, textStatus, xhr) {
               				if(xhr.status == 200){
@@ -187,8 +194,9 @@
 
               function userList() {	 
 					$.ajax({
-              			type:'GET',
-              			url:'<s:url value="/api/userByParentId/"/>'+'${user.id}',
+						type:'POST',
+						url:'<s:url value="/api/userByParentId"/>',
+						data: JSON.stringify({parentId:'${user.id}'}),
               			contentType:"application/json; charset=utf-8",
               			success: function(jsondata, textStatus, xhr) {
               				if(xhr.status == 200){

@@ -369,8 +369,11 @@
     	      if (isConfirm) { 
 				 	 	
 		 		$.ajax({
-		 			type:'DELETE',
-		 			url:'<s:url value="/api/deleteBet?id="/>'+id,
+		 			type:'POST',
+		 			url:'<s:url value="/api/deleteBet"/>',
+	 			data: JSON.stringify({id:id}),
+	 			encryptRequest:true,
+	 			contentType:"application/json; charset=utf-8",
 					success: function(jsondata, textStatus, xhr) {
 						showMessage(jsondata.message,jsondata.type,jsondata.title);
 						 getAdminLiveBets();
@@ -398,8 +401,11 @@
     	    }).then(function(isConfirm) {
     	      if (isConfirm) {	 	
 		 		$.ajax({
-		 			type:'DELETE',
-		 			url:'<s:url value="/api/deleteFancyBet?id="/>'+id,
+		 			type:'POST',
+		 			url:'<s:url value="/api/deleteFancyBet"/>',
+	 			data: JSON.stringify({id:id}),
+	 			encryptRequest:true,
+	 			contentType:"application/json; charset=utf-8",
 					success: function(jsondata, textStatus, xhr) {
 						showMessage(jsondata.message,jsondata.type,jsondata.title);
 						getAdminLiveBets();

@@ -149,7 +149,8 @@ $(document).ready(function(){
 
 	 $.ajax({
 			type:'GET',
-			url:'<s:url value="api/betDetail/"/>'+id,
+			url:'<s:url value="/api/betDetail"/>',
+			data:{id:id},
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 	

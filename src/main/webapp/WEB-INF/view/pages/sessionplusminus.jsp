@@ -506,7 +506,8 @@
 		
     		$.ajax({
     			type:'GET',
-    			url:'<s:url value="/api/betByFancyId?fancyid="/>'+fancyid,
+    			url:'<s:url value="/api/betByFancyId"/>',
+    			data:{fancyid:fancyid},
     			success: function(jsondata, textStatus, xhr) {
     				if(xhr.status == 200)
     				{

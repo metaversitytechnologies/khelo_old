@@ -61,7 +61,9 @@
 	    	         
 	    			 $.ajax({
 	    					type:'GET',
-	    					url:'<s:url value="/api/matchMarketList"/>?eventid='+eventid,
+	    					url:'<s:url value="/api/matchMarketList"/>',
+	    					data: JSON.stringify({eventid:eventid}),
+	    					contentType:"application/json; charset=utf-8",
 	    					//url:'http://localhost/api/matchMarketList?eventid='+eventid,
 	    					success: function(jsondata, textStatus, xhr) {
 	    					{
@@ -109,8 +111,11 @@
 	    	
 	    $.when(	  
 	    	$.ajax({
-   			type:'GET',
-   			url:'<s:url value="/api/getLotusEventList?eventid="/>'+eventid+"&fancyprovider=RS",
+	   		type:'POST',
+			url:'<s:url value="/api/getLotusEventList"/>',
+			data: JSON.stringify({eventid:eventid,fancyprovider:'RS'}),
+			encryptRequest:true,
+			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) {
     				   $('#fancylist').html('');
     					var source   = $("#fancylotushandle").html();
@@ -203,9 +208,10 @@
     	    	  $("#page-wrapper").append('<div class="loader"></div>') 
     	    	  $(".loader").fadeOut("slow");
     	    	 $.ajax({
-    					type:'PUT',
+    					type:'POST',
     					url:'<s:url value="api/updateMarket"/>',
     					data: JSON.stringify(data),
+    					encryptRequest:true,
     					dataType: "json",
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {

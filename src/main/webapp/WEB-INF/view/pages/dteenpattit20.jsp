@@ -441,8 +441,10 @@ console.log("usertype==>"+usertype);
 
 		function checkEventActive(){
 			$.ajax({
-						type:'GET',
-						url:'<s:url value="/api/findByEventIdAndIsActive/"/>'+${eventid}+'/true',
+						type:'POST',
+						url:'<s:url value="/api/findByEventIdAndIsActive"/>',
+						data: JSON.stringify({eventid:${eventid},isactive:true}),
+						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							if(xhr.status == 200){ 		
 								loadHtml();
@@ -635,7 +637,9 @@ console.log("usertype==>"+usertype);
 	$("#lotusmatch").append('<div class="loader"></div>')
 	$.ajax({
 		type:'POST',
-		url :'<s:url value="/api/updateEventExposure/"/>'+${eventid}+"/"+$("#eventexposure").val(),
+		url :'<s:url value="/api/updateEventExposure"/>',
+		data: JSON.stringify({eventid:${eventid},totalExposure:$("#eventexposure").val()}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -673,8 +677,10 @@ function removeEventExposure() {
 	if (isConfirm) {
 	$("#lotusmatch").append('<div class="loader"></div>')
 	$.ajax({
-		type:'DELETE',
-		url :'<s:url value="/api/removeEventExposure?eventid="/>'+${eventid},
+		type:'POST',
+		url :'<s:url value="/api/removeEventExposure"/>',
+		data: JSON.stringify({eventid:${eventid}}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -697,8 +703,9 @@ function getEvents() {
 	
 	 $.ajax({
 	 
-			type:'GET',
-			url:'<s:url value="/api/getevent?eventid="/>'+${eventid},
+			type:'POST',
+			url:'<s:url value="/api/getevent"/>',
+			data: JSON.stringify({eventid:${eventid}}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 
@@ -716,8 +723,9 @@ function getSelectedEventExposure(maxBet) {
 	var i=0;
 	 $.ajax({
 	 
-			type:'GET',
-			url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=maxbet',
+			type:'POST',
+			url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+			data: JSON.stringify({type:'maxbet'}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 				
@@ -752,7 +760,8 @@ function getMyProfit()
 		
 		$.ajax({
 			type:'GET',
-			url:'<s:url value="/api/getMyProfitT20/"/>'+$("#roundid").val(),
+			url:'<s:url value="/api/getMyProfitT20"/>',
+			data:{marketid:$("#roundid").val()},
 			success: function(jsondata, textStatus, xhr) {
 				if(xhr.status == 200)
 				{

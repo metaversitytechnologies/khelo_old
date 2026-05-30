@@ -421,8 +421,10 @@ starCountRefResult.on('value', (snapshot) =>{
 
 		function checkEventActive(){
 			$.ajax({
-						type:'GET',
-						url:'<s:url value="/api/findByEventIdAndIsActive/"/>'+${eventid}+'/true',
+						type:'POST',
+						url:'<s:url value="/api/findByEventIdAndIsActive"/>',
+						data: JSON.stringify({eventid:${eventid},isactive:true}),
+						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							if(xhr.status == 200){ 		
 								loadHtml();
@@ -789,8 +791,9 @@ function getEvents() {
 	
 	 $.ajax({
 	 
-			type:'GET',
-			url:'<s:url value="/api/getevent?eventid="/>'+${eventid},
+			type:'POST',
+			url:'<s:url value="/api/getevent"/>',
+			data: JSON.stringify({eventid:${eventid}}),
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 
@@ -840,7 +843,9 @@ function matchbetUnLock(){
   	
 	$.ajax({
    			type:'POST',
-   			url:'<s:url value="/api/betUnLockMatch/"/>'+'${eventid}',
+			url:'<s:url value="/api/betUnLockMatch"/>',
+			data: JSON.stringify({eventId:${eventid}}),
+			contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) {
     				if(xhr.status == 200)
     				{   

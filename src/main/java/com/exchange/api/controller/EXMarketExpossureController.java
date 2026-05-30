@@ -460,10 +460,23 @@ public class EXMarketExpossureController {
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 	}
 
-	@RequestMapping(value = "/netExposure/{inPlay}/{sportId}", method = RequestMethod.GET, produces = "application/json")
+	@RequestMapping(value = "/netExposure", method = RequestMethod.POST, consumes = "application/json", produces = "application/json")
 	// @Cacheable(value = "netExposure")
-	public ResponseEntity<Object> netExposure(@PathVariable("inPlay") Boolean inPlay,
-			@PathVariable("sportId") Integer sportId) {
+	public ResponseEntity<Object> netExposureByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Object inPlayObj = body.get("inPlay");
+		Object sportIdObj = body.get("sportId");
+		if (inPlayObj == null || sportIdObj == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		Boolean inPlay = Boolean.valueOf(String.valueOf(inPlayObj));
+		Integer sportId = Integer.valueOf(String.valueOf(sportIdObj));
+		return netExposureInternal(inPlay, sportId);
+	}
+
+	private ResponseEntity<Object> netExposureInternal(Boolean inPlay, Integer sportId) {
 
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");

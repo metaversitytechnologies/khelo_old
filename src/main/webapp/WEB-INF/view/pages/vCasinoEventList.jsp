@@ -109,8 +109,11 @@
 		 $("#page-wrapper").append('<div class="loader"></div>') 
 	    	$.when(
 	    			 $.ajax({
-	    					type:'GET',
-	    					url:'<s:url value="api/getEvent/"/>'+sportid+'/'+compid,
+    					type:'POST',
+    					url:'<s:url value="/api/getEvent"/>',
+    					data: JSON.stringify({sportId:sportid,seriesId:compid}),
+    					dataType: "json",
+    					contentType:"application/json; charset=utf-8",
 	    					success: function(jsondata, textStatus, xhr) {
 	    					{
 	    						if(xhr.status == 200)
@@ -209,9 +212,10 @@
     	    	  $("#page-wrapper").append('<div class="loader"></div>') 
     	    	  $(".loader").fadeOut("slow");
     	    	 $.ajax({
-    					type:'PUT',
+    					type:'POST',
     					url:'<s:url value="api/updateEvent"/>',
     					data: JSON.stringify(data),
+    					encryptRequest:true,
     					dataType: "json",
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
@@ -262,8 +266,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -292,8 +297,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -316,8 +322,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					

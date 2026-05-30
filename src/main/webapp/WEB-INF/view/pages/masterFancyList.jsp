@@ -46,7 +46,8 @@
     {	 	     
     	     $.ajax({
 	    					type:'GET',
-	    					url:'<s:url value="api/getFancyByAppid?eventid="/>'+eventid,
+	    					url:'<s:url value="/api/getFancyByAppid"/>',
+	    					data:{eventid:eventid},
 	    					success: function(jsondata, textStatus, xhr) {
 	    					{
 	    						if(xhr.status == 200)
@@ -96,10 +97,10 @@
     	     
     	     
     	      $.ajax({
-    					type:'PUT',
-    					url:'<s:url value="api/updateSupermasterFancy"/>?id='+id+"&supermasterid="+"${user.id}",
-    					
-    					
+    					type:'POST',
+    					url:'<s:url value="api/updateSupermasterFancy"/>',
+    					data: JSON.stringify({id:id,supermasterid:"${user.id}"}),
+    					encryptRequest:true,
     					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
     					

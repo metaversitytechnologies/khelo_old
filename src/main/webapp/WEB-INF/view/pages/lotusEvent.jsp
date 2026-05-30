@@ -158,9 +158,11 @@
     	      if (isConfirm) {
     	    	 $("#lotusmatch").append('<div class="loader"></div>')
     	    	 $.ajax({
-    					type:'PUT',
+    					type:'POST',
     					url:'<s:url value="api/updateLotusEvent"/>',
-    					data: data,
+    					data: JSON.stringify(data),
+    					encryptRequest:true,
+    					contentType:"application/json; charset=utf-8",
     					success: function(jsondata, textStatus, xhr) {
     					 $(".loader").fadeOut("slow");
     						showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -357,8 +359,9 @@
 		    	var i=0;
 			 	 $.ajax({
 			   	 
-						type:'GET',
-						url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+						type:'POST',
+						url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+						data: JSON.stringify({type:type}),
 						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							
@@ -387,8 +390,9 @@
 		    	var i=0;
 			 	 $.ajax({
 			   	 
-						type:'GET',
-						url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+						type:'POST',
+						url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+						data: JSON.stringify({type:type}),
 						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							
@@ -419,8 +423,9 @@
 		    	var i=0;
 			 	 $.ajax({
 			   	 
-						type:'GET',
-						url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+						type:'POST',
+						url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+						data: JSON.stringify({type:type}),
 						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 							
@@ -658,7 +663,7 @@
 		    	 if(fancyprovider == "Diamond"){
 		    		 matchfancy ="skyexhange";
 		    		// url ='http://161.35.107.2//ldSession?eventid=/'+eventid;
-		    		//	url ='https://www.lotusbook.io/api/member/exchange/event/LIOD/4/'+eventid;
+		  jitne  		//	url ='https://www.lotusbook.io/api/member/exchange/event/LIOD/4/'+eventid;
 		    			 url ='http://161.35.107.2/getSession/'+eventid+'/'+matchfancy;
 		    	 }else{
 		    		 matchfancy ="Diamond";

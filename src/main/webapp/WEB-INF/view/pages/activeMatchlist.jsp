@@ -535,8 +535,9 @@
        
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getFancyProvider/"/>'+eventId,
+				type:'POST',
+				url:'<s:url value="/api/getFancyProvider"/>',
+				data: JSON.stringify({eventId:eventId}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 
@@ -579,8 +580,11 @@
  	     $("#activematch").html('');	
  	     
     	     $.ajax({
-	    					type:'GET',
-	    					url:'<s:url value="api/getMatchesList/"/>'+sportId,
+	    					type:'POST',
+	    					url:'<s:url value="/api/getMatchesList"/>',
+	    					data: JSON.stringify({sportId:sportId}),
+	    					dataType: "json",
+	    					contentType:"application/json; charset=utf-8",
 	    					//url:'http://localhost/api/getMatchList?marketname='+marketname+'&isactive='+isactive,
 	    					success: function(jsondata, textStatus, xhr) {
 	    					{
@@ -636,8 +640,11 @@
 	     $("#activematcheslist").append('<div class="loader"></div>')
 	    $.when(	   
 	    	$.ajax({
-   			type:'GET',
-   			url:'<s:url value="/api/getLotusEventList?eventid="/>'+eventid+"&fancyprovider=RS",
+	   		type:'POST',
+				url:'<s:url value="/api/getLotusEventList"/>',
+				data: JSON.stringify({eventid:eventid,fancyprovider:'RS'}),
+				encryptRequest:true,
+				contentType:"application/json; charset=utf-8",
   			success: function(jsondata, textStatus, xhr) {
   			           $( "#fancyMarket2" ).empty();
   			           $( "#dfancyMarket" ).empty();
@@ -713,9 +720,9 @@
 	   	
       	 $.ajax({
    				type:'POST',
-   				url:'<s:url value="api/updateMaxLibPerMarket"/>?fancyid='+fancyid+"&Lib="+$("#maxlibpermarket"+id).val(),
-   				
-   				
+				url:'<s:url value="/api/updateMaxLibPerMarket"/>',
+				data: JSON.stringify({fancyid:fancyid,Lib:$("#maxlibpermarket"+id).val()}),
+				encryptRequest:true,
    				contentType:"application/json; charset=utf-8",
    				success: function(jsondata, textStatus, xhr) {
    					
@@ -734,9 +741,9 @@
 	   	
      	 $.ajax({
   				type:'POST',
-  				url:'<s:url value="api/updateFancyBetDelay"/>?fancyid='+fancyid+"&betDelay="+$("#betdelay"+id).val(),
-  				
-  				
+				url:'<s:url value="/api/updateFancyBetDelay"/>',
+				data: JSON.stringify({fancyid:fancyid,betDelay:$("#betdelay"+id).val()}),
+				encryptRequest:true,
   				contentType:"application/json; charset=utf-8",
   				success: function(jsondata, textStatus, xhr) {
   					
@@ -781,8 +788,9 @@
     
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getFancyProvider/"/>'+eventId,
+				type:'POST',
+				url:'<s:url value="/api/getFancyProvider"/>',
+				data: JSON.stringify({eventId:eventId}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 
@@ -814,8 +822,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -855,8 +864,9 @@
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -905,8 +915,9 @@ console.log(betdelayBookmaker)
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type='+type,
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:type}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					
@@ -1015,8 +1026,9 @@ console.log(betdelayBookmaker)
   	         else{
   	        	 $.ajax({
   				   	 
-						type:'GET',
-						url:'<s:url value="/api/getevent"/>?eventid='+eventid,
+						type:'POST',
+						url:'<s:url value="/api/getevent"/>',
+						data: JSON.stringify({eventid:eventid}),
 						contentType:"application/json; charset=utf-8",
 						success: function(jsondata, textStatus, xhr) {
 						
@@ -1083,7 +1095,9 @@ if (isConfirm) {
 $("#lotusmatch").append('<div class="loader"></div>');
 $.ajax({
 		type:'POST',
-		url:'<s:url value="/api/updateFancyProvider/"/>'+eventId+"/"+$("#fancyprovider"+eventId).val(),
+		url:'<s:url value="/api/updateFancyProvider"/>',
+		data: JSON.stringify({eventId:eventId,fancyProvider:$("#fancyprovider"+eventId).val()}),
+		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 		$(".loader").fadeOut("slow");
 			showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -1107,7 +1121,9 @@ else{
     	 $("#lotusmatch").append('<div class="loader"></div>')
         $.ajax({
 		type:'POST',
-		url:'<s:url value="api/TvOnOff/"/>'+tvStatus+"/"+eventId,
+		url:'<s:url value="/api/TvOnOff"/>',
+		data: JSON.stringify({livetv:tvStatus,eventId:eventId}),
+		dataType: "json",
 		contentType:"application/json; charset=utf-8",
 		success: function(jsondata, textStatus, xhr) {
 					if(xhr.status == 200){  
@@ -1130,8 +1146,9 @@ else{
     	var i=0;
 	 	 $.ajax({
 	   	 
-				type:'GET',
-				url:'<s:url value="/api/getMinMaxBetSetAmount"/>?type=maxbet',
+				type:'POST',
+				url:'<s:url value="/api/getMinMaxBetSetAmount"/>',
+				data: JSON.stringify({type:'maxbet'}),
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
 					

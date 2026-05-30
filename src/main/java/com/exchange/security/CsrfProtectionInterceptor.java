@@ -65,7 +65,9 @@ public class CsrfProtectionInterceptor implements HandlerInterceptor {
 	}
 
 	private boolean isExcludedPath(String requestUri) {
-		return "/api/loginadmin".equals(requestUri) || "/api/health-check".equals(requestUri);
+		return "/api/loginadmin".equals(requestUri)
+				|| "/api/health-check".equals(requestUri)
+				|| "/api/update-first-login-pass".equals(requestUri);
 	}
 
 	private boolean hasCookie(HttpServletRequest request, String cookieName) {

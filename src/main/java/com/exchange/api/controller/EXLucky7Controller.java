@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestTemplate;
 
@@ -113,5 +114,10 @@ public class EXLucky7Controller {
 		}	
 	    return new ResponseEntity<Object>(data.toString(), HttpStatus.OK);
 
+	}
+
+	@RequestMapping(value = "/resultDetailVLucky7", method = RequestMethod.GET)
+	public ResponseEntity<Object> resultDetailVLucky7ByParam(@RequestParam String marketId) throws Exception {
+		return resultDetailVLucky7(marketId);
 	}
 }

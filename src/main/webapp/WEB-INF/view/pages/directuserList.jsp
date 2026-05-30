@@ -898,9 +898,12 @@
     	 $("#header").text("Total Users [0]");
 		/* $('<a class="btn new-member-btn pull-right" href="<s:url value="/createUser/6"/>'+id+'">New Member</a>').appendTo("#header");
     */
-    	$.ajax({
-			type:'GET',
-			url:'<s:url value="api/user/"/>'+id+"/"+3+"?active=true",
+		$.ajax({
+				type:'POST',
+				url:'<s:url value="/api/user"/>',
+				data: JSON.stringify({parentid:id,usertype:3,active:true}),
+				dataType: "json",
+				contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 			{
 
@@ -952,8 +955,12 @@
     	    }).then(function(isConfirm) {
     	      if (isConfirm) {
     	    	  $.ajax({
-    	  			type:'PUT',
-    	  			url:'<s:url value="api/accountLock/"/>'+id+"/"+usertype,
+		    			type:'POST',
+		    			url:'<s:url value="/api/accountLock"/>',
+		    			data: JSON.stringify({id:id}),
+		    			encryptRequest:true,
+		    			dataType: "json",
+		    			contentType:"application/json; charset=utf-8",
     	  			success: function(jsondata, textStatus, xhr) 
     	  			{
     	  				showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -992,8 +999,12 @@
     {
     	
     	$.ajax({
-			type:'PUT',
-			url:'<s:url value="api/accountUnLock/"/>'+id,
+			type:'POST',
+				url:'<s:url value="/api/accountUnLock"/>',
+				data: JSON.stringify({id:id}),
+				encryptRequest:true,
+				dataType: "json",
+				contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) 
 			{
 				showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -1196,7 +1207,8 @@
     		
     	$.ajax({
 			type:'GET',
-			url:'<s:url value="/api/getPandLandOther/"/>'+parentid+"/"+usertype,
+				url:'<s:url value="/api/getPandLandOther"/>',
+				data:{parentid:parentid,usertype:usertype},
 			success: function(jsondata, textStatus, xhr) {
 			{
 			$('#dealerpnl dd').hide();
@@ -1269,7 +1281,8 @@
     	    });
     	    $.ajax({
 			type:'GET',
-			url:'<s:url value="api/getnetExposurelistByUser/"/>'+userid,
+				url:'<s:url value="/api/getnetExposurelistByUser"/>',
+				data:{userid:userid},
 			success: function(jsondata, textStatus, xhr) 
 			{
 			 $.each(jsondata, function(index, element) {
@@ -1334,8 +1347,9 @@
     	    }).then(function(isConfirm) {
     	      if (isConfirm) {
 	   	 $.ajax({
-				type:'DELETE',
-				url:'<s:url value="/api/deleteUser/"/>'+id,
+					type:'POST',
+					url:'<s:url value="/api/deleteUser"/>',
+					data: JSON.stringify({id:id}),
 				dataType: "json",
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
@@ -1366,7 +1380,8 @@
     	      if (isConfirm) {
 	   	 $.ajax({
 				type:'POST',
-				url:'<s:url value="/api/betLock/"/>'+id,
+					url:'<s:url value="/api/betLock"/>',
+					data: JSON.stringify({id:id}),
 				dataType: "json",
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
@@ -1396,7 +1411,8 @@
  	      if (isConfirm) {
 	   	 $.ajax({
 				type:'POST',
-				url:'<s:url value="/api/betUnLock/"/>'+id,
+					url:'<s:url value="/api/betUnLock"/>',
+					data: JSON.stringify({id:id}),
 				dataType: "json",
 				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) {
@@ -1419,7 +1435,8 @@
 			checkusertypes = type;
     	        $.ajax({
 			type:'GET',
-			url:'<s:url value="api/getPartnerships/"/>'+userid+"/"+usertype,
+				url:'<s:url value="/api/getPartnerships"/>',
+				data:{userid:userid,usertype:usertype},
 			success: function(jsondata, textStatus, xhr) 
 			{
 			 partype = jsondata.type;
@@ -1574,8 +1591,9 @@
 	    			  "hours":0
 	    	  }
 		 		$.ajax({
-		 			type:'POST',
-		 			url:'<s:url value="/api/setlogoutUser?id="/>'+id,
+			 			type:'POST',
+		 				url:'<s:url value="/api/setlogoutUser"/>',
+		 				data:{id:id},
 					data: JSON.stringify(data),
 					dataType: "json",
 					contentType:"application/json; charset=utf-8",
@@ -1587,8 +1605,11 @@
 	 
 	    function getdetails(id){
 	    	    $.ajax({
-				type:'GET',
-				url:'<s:url value="api/useraccount/"/>'+id,
+				type:'POST',
+				url:'<s:url value="/api/useraccount"/>',
+				data: JSON.stringify({id:id}),
+				dataType: "json",
+				contentType:"application/json; charset=utf-8",
 				success: function(jsondata, textStatus, xhr) 
 				{
 					$("#userid_detail").html(jsondata.userid);
@@ -1670,7 +1691,8 @@
 		    	      if (isConfirm) { 
 		     		$.ajax({
 			 			type:'GET',
-			 			url:'<s:url value="/api/makeSettlement/"/>'+id,
+			 			url:'<s:url value="/api/makeSettlement"/>',
+			 			data:{id:id},
 						contentType:"application/json; charset=utf-8",
 	  					success: function(jsondata, textStatus, xhr) 
 	  					{
@@ -1717,8 +1739,8 @@
     	      $.ajax({
 	    	
 				type:'POST',
-				url:'<s:url value="/api/makesubadminActInct?appid="/>'+appid,
-				contentType:"application/json; charset=utf-8",
+					url:'<s:url value="/api/makesubadminActInct"/>',
+					data:{appid:appid},
 				success: function(jsondata, textStatus, xhr) 
 				{
 				showMessage(jsondata.message,jsondata.type,jsondata.title);
@@ -1746,7 +1768,8 @@
     $("#appid").val(appid);
   		    $.ajax({
 			type:'GET',
-			url:'<s:url value="api/getSubadminDetails/"/>'+userid,
+			url:'<s:url value="/api/getSubadminDetails"/>',
+			data:{userid:userid},
 			success: function(jsondata, textStatus, xhr) 
 			{
 			var type = jsondata.matchcomtype;

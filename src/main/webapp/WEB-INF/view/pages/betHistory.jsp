@@ -342,7 +342,10 @@ function userDetail(betid,id){
 	$(".userdetail").html('');
 	  $.ajax({
 			type:'GET',
-			url:'<s:url value="api/userHerarchy/"/>'+betid,
+			url:'<s:url value="/api/userHerarchy"/>',
+			data: JSON.stringify({id:betid}),
+			dataType: "json",
+			contentType:"application/json; charset=utf-8",
 			contentType:"application/json; charset=utf-8",
 			success: function(jsondata, textStatus, xhr) {
 	

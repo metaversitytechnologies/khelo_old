@@ -293,8 +293,7 @@ if($("#betsdetailslideupdown"+serialno).val() =="up"){
                   	}else{
                   		childid =childId;
                       	}
-                if(childId == null){
-                	console.log("child Id"+childid)
+                if(childid == null || childid == "" || childid == undefined){
                 	childid='${user.userid}';
                 	}
               	  $("#statement").html('');
@@ -306,8 +305,16 @@ if($("#betsdetailslideupdown"+serialno).val() =="up"){
               	
               	 $(".account-record").append('<div class="loader"></div>')	
               		$.ajax({
-              			type:'GET',
-              			url:'<s:url value="/api/getStatementByUserMQuery"/>/'+'${user.userid}'+"/"+startDate+"/"+endDate+"/"+$("#reportType").val()+"/"+childid+"/"+pageNo,
+	              		type:'POST',
+	              		url:'<s:url value="/api/getStatementByUserMQuery"/>',
+	              		data: JSON.stringify({
+	              			userId:'${user.userid}',
+	              			startDate:startDate,
+	              			endDate:endDate,
+	              			reportType:$("#reportType").val(),
+	              			childid:childid,
+	              			pageNo:pageNo
+	              		}),
               			contentType:"application/json; charset=utf-8",
               			success: function(jsondata, textStatus, xhr) {
               				if(xhr.status == 200){
@@ -366,8 +373,9 @@ if($("#betsdetailslideupdown"+serialno).val() =="up"){
 
               function userList() {	 
 					$.ajax({
-              			type:'GET',
-              			url:'<s:url value="/api/userByParentId/"/>'+'${user.id}',
+						type:'POST',
+						url:'<s:url value="/api/userByParentId"/>',
+						data: JSON.stringify({parentId:'${user.id}'}),
               			contentType:"application/json; charset=utf-8",
               			success: function(jsondata, textStatus, xhr) {
               				if(xhr.status == 200){

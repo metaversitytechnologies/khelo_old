@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -208,5 +209,13 @@ public class CasinoApi {
 		   
 		   
 		   return new ResponseEntity<Object>(list,HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/listEventsCasino", method = RequestMethod.POST, consumes = "application/json", produces = "application/json")
+	public ResponseEntity<Object> listEventsByPayload(@RequestBody HashMap<String, Object> body) {
+		if (body == null || body.get("sportId") == null) {
+			return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+		}
+		return listEvents(String.valueOf(body.get("sportId")));
 	}
 }

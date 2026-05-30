@@ -62,6 +62,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.servlet.ModelAndView;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.exchange.api.bean.CasinoBetLoack;
 import com.exchange.api.bean.EXKhataBook;
 import com.exchange.api.bean.EXMatchSessionCommssion;
@@ -106,6 +107,7 @@ import com.exchange.requestmodel.LoginAdminRequest;
 import com.exchange.requestmodel.RequestVerifyOtp;
 import com.exchange.responsemodel.ResponseAuthApp;
 import com.exchange.security.JwtTokenUtil;
+import com.exchange.security.TransportEncryptionService;
 import com.exchange.util.EXConstants;
 import com.exchange.util.EXDateUtil;
 import com.exchange.util.GenerateTransactionPassword;
@@ -222,9 +224,16 @@ public class EXuserController {
 	@Autowired
 	JwtTokenMongoRepository jwtTokenMongoRepository;
 
-	
-	
-	
+	@Autowired
+	ObjectMapper objectMapper;
+
+	@Autowired
+	TransportEncryptionService transportEncryptionService;
+
+	private static final String ENCRYPTED_REQUEST_HEADER = "X-Encrypted-Request";
+	private static final String ENCRYPTED_RESPONSE_HEADER = "X-Encrypted-Response";
+	private static final String ENCRYPTED_LOGIN_HEADER = "X-Encrypted-Login";
+
 	@PostMapping(value = RouteConstants.CREATE_USER, consumes = "application/json")
 	// @CacheEvict(value = "userByParentId", allEntries = true)
 	public ResponseEntity<Object> masterSignup(@Valid @RequestBody EXUser requestData) {
@@ -254,9 +263,8 @@ public class EXuserController {
 
 	}
 
-	@RequestMapping(value = "/user/{parentid}/{usertype}", method = RequestMethod.GET)
-	public ResponseEntity<Object> userList(@PathVariable("parentid") String parentid,
-			@PathVariable("usertype") Integer usertype, @RequestParam Boolean active, @RequestParam String type,@RequestParam Boolean isaccountclosed) {
+	private ResponseEntity<Object> userListInternal(String parentid, Integer usertype, Boolean active, String type,
+			Boolean isaccountclosed) {
 		log.info("inside userList");
 		DecimalFormat df = new DecimalFormat("#0.00");
 		ArrayList<EXUser> list = new ArrayList<EXUser>();
@@ -443,6 +451,32 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = "/user", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> userListByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Object parentObj = body.get("parentid");
+			Object userTypeObj = body.get("usertype");
+			if (parentObj == null || userTypeObj == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String parentid = String.valueOf(parentObj);
+			Integer usertype = Integer.valueOf(String.valueOf(userTypeObj));
+			Boolean active = body.get("active") == null ? Boolean.TRUE
+					: Boolean.valueOf(String.valueOf(body.get("active")));
+			String type = body.get("type") == null ? "All" : String.valueOf(body.get("type"));
+			Boolean isaccountclosed = body.get("isaccountclosed") == null ? Boolean.FALSE
+					: Boolean.valueOf(String.valueOf(body.get("isaccountclosed")));
+			return userListInternal(parentid, usertype, active, type, isaccountclosed);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/user/{usertype}", method = RequestMethod.GET)
 	public ResponseEntity<Object> userListWithoutParent(@PathVariable("usertype") Integer usertype,
 			@RequestParam Boolean active, @RequestParam String type, @RequestParam Boolean isaccountclosed) {
@@ -450,7 +484,7 @@ public class EXuserController {
 		if (usersession == null) {
 			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
 		}
-		return userList(usersession.getId().toString(), usertype, active, type, isaccountclosed);
+		return userListInternal(usersession.getId().toString(), usertype, active, type, isaccountclosed);
 	}
 
 //	@Transactional
@@ -557,6 +591,21 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = RouteConstants.ACCOUNT_LOCK, method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> accountLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return accountLock(id);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 //	@Transactional
 	@PutMapping(RouteConstants.ACCOUNT_UNLOCK + "/{id}")
 	public ResponseEntity<Object> accountUnLock(@PathVariable("id") Integer id) {
@@ -658,6 +707,21 @@ public class EXuserController {
 //		rbean.setTitle("Oops...");
 //		return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 
+	}
+
+	@RequestMapping(value = RouteConstants.ACCOUNT_UNLOCK, method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> accountUnLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return accountUnLock(id);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@Transactional
@@ -919,6 +983,46 @@ public class EXuserController {
 		return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
 	}
 
+	@RequestMapping(value = "/getParentChildBalance", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getParentChildBalanceByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("childId") == null || body.get("parentId") == null || body.get("type") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String childId = String.valueOf(body.get("childId"));
+			String parentId = String.valueOf(body.get("parentId"));
+			String type = String.valueOf(body.get("type"));
+			return getParentChildBalance(childId, parentId, type);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
+	@RequestMapping(value = "/user/{parentid}/{usertype}", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> userListPost(@PathVariable("parentid") String parentid,
+			@PathVariable("usertype") Integer usertype, @RequestBody HashMap<String, Object> body) {
+		Boolean active = Boolean.TRUE;
+		String type = "All";
+		Boolean isaccountclosed = Boolean.FALSE;
+		if (body != null) {
+			Object activeObj = body.get("active");
+			if (activeObj != null) {
+				active = Boolean.valueOf(String.valueOf(activeObj));
+			}
+			Object typeObj = body.get("type");
+			if (typeObj != null && !String.valueOf(typeObj).isBlank()) {
+				type = String.valueOf(typeObj);
+			}
+			Object closedObj = body.get("isaccountclosed");
+			if (closedObj != null) {
+				isaccountclosed = Boolean.valueOf(String.valueOf(closedObj));
+			}
+		}
+		return userListInternal(parentid, usertype, active, type, isaccountclosed);
+	}
+
 	@RequestMapping(value = "/getParentChildBalanceSettlement/{childId}/{parentId}/{type}", method = RequestMethod.GET)
 	public ResponseEntity<Object> getParentChildBalanceSettlement(@PathVariable("childId") String childId,
 			@PathVariable("parentId") String parentId, @PathVariable("type") String type) {
@@ -1022,7 +1126,17 @@ public class EXuserController {
 	 */
 
 	@RequestMapping(value = "addChipToAdmin", method = RequestMethod.POST, consumes = "application/json")
-	public ResponseEntity<Object> addChipToAdmin(@RequestBody HashMap<String, String> requestData) {
+	public ResponseEntity<Object> addChipToAdmin(@RequestBody String rawBody) {
+		HashMap<String, String> requestData;
+		try {
+			requestData = readTransportRequestBody(rawBody, HashMap.class, false);
+		} catch (Exception ex) {
+			ResponseBean invalidPayload = new ResponseBean();
+			invalidPayload.setMessage("Invalid encrypted request payload");
+			invalidPayload.setType("error");
+			invalidPayload.setTitle("Oops...");
+			return new ResponseEntity<Object>(invalidPayload, HttpStatus.BAD_REQUEST);
+		}
 		log.info("inside addChipToAdmin");
 		log.info(EXConstants.LOG_REQUEST + " " + requestData);
 		BigDecimal bg1;
@@ -1068,13 +1182,13 @@ public class EXuserController {
 						rbean.setTitle("Oops...");
 					}
 
-					return new ResponseEntity<Object>(rbean, HttpStatus.OK);
+					return transportResponse(rbean, HttpStatus.OK);
 				}
 			} else {
 				rbean.setMessage(EXConstants.passwordNotOk);
 				rbean.setType("error");
 				rbean.setTitle("Oops...");
-				return new ResponseEntity<Object>(rbean, HttpStatus.OK);
+				return transportResponse(rbean, HttpStatus.OK);
 			}
 		}
 
@@ -1121,6 +1235,22 @@ public class EXuserController {
 		responseBean.setType("error");
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(responseBean, HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/getUserDetail", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getUserDetailByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("userid") == null || body.get("childtype") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String userid = String.valueOf(body.get("userid"));
+			Integer childtype = Integer.valueOf(String.valueOf(body.get("childtype")));
+			return getUserDetail(userid, childtype);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	/*
@@ -1714,6 +1844,20 @@ public class EXuserController {
 		return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 	}
 
+	@RequestMapping(value = "/deleteUser", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> deleteUserByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return deleteUser(String.valueOf(body.get("id")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/rollbackUser/{id}", method = RequestMethod.PUT)
 	public ResponseEntity<Object> rollbackUser(@PathVariable("id") String id) {
 		log.info("inside rollbackUser");
@@ -1745,6 +1889,20 @@ public class EXuserController {
 		rbean.setType("error");
 		rbean.setTitle("Oops...");
 		return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
+	}
+
+	@RequestMapping(value = "/rollbackUser", method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> rollbackUserByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return rollbackUser(String.valueOf(body.get("id")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@RequestMapping(value = "/getInactiveUser", method = RequestMethod.GET)
@@ -1961,7 +2119,7 @@ public class EXuserController {
 			rbean.setMessage("Logout Successfully!");
 			rbean.setType("success");
 			rbean.setTitle("Success");
-			return new ResponseEntity<Object>(rbean, HttpStatus.OK);
+			return transportResponse(rbean, HttpStatus.OK);
 		}
 
 		rbean.setMessage("Please Login to Continue!");
@@ -2024,6 +2182,20 @@ public class EXuserController {
 		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/betLock", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> betLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return betLock(String.valueOf(body.get("id")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/betUnLock/{id}", method = RequestMethod.POST)
 	public ResponseEntity<Object> betUnLock(@PathVariable("id") String id) {
 		log.info("inside betUnLock");
@@ -2052,6 +2224,20 @@ public class EXuserController {
 		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/betUnLock", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> betUnLockByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return betUnLock(String.valueOf(body.get("id")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/useraccount/{id}", method = RequestMethod.GET)
 	public ResponseEntity<Object> useraccount(@PathVariable("id") Integer id) {
 		log.info("inside useraccount");
@@ -2068,6 +2254,21 @@ public class EXuserController {
 
 		}
 		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/useraccount", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> useraccountByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return useraccount(id);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@RequestMapping(value = "/makesubadminActInct", method = RequestMethod.POST)
@@ -2361,6 +2562,22 @@ public class EXuserController {
 		responseBean.setType("error");
 		responseBean.setTitle("Oops...");
 		return new ResponseEntity<Object>(hm, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/getChild", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> getChildByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("childtype") == null || body.get("downlinetype") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer childtype = Integer.valueOf(String.valueOf(body.get("childtype")));
+			String downlinetype = String.valueOf(body.get("downlinetype"));
+			return getChild(childtype, downlinetype);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@RequestMapping(value = "/searchUserdetail/{userid}", method = RequestMethod.GET)
@@ -2682,6 +2899,21 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = RouteConstants.BET_LOCK_BYPARENT, method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> betLockByParentByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return betLockByParent(id);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 //	@Transactional
 	@PutMapping(RouteConstants.BET_UNLOCK_BYPARENT + "/{id}")
 	public ResponseEntity<Object> betUnLockByParent(@PathVariable("id") Integer id) {
@@ -2858,6 +3090,21 @@ public class EXuserController {
 //		rbean.setTitle("Oops...");
 //		return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 
+	}
+
+	@RequestMapping(value = RouteConstants.BET_UNLOCK_BYPARENT, method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> betUnLockByParentByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return betUnLockByParent(id);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@RequestMapping(value = "/getParent/", method = RequestMethod.GET)
@@ -3663,9 +3910,28 @@ public class EXuserController {
 
 	}
 
-	@RequestMapping(value = "/headerData/{parentId}/{Id}", method = RequestMethod.GET)
-	public ResponseEntity<Object> headerData(@PathVariable("parentId") String parentId,
-			@PathVariable("Id") Integer Id) {
+	@RequestMapping(value = "/headerData", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> headerDataByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Object parentObj = body.get("parentId") != null ? body.get("parentId") : body.get("parentid");
+			Object idObj = body.get("id") != null ? body.get("id") : body.get("Id");
+			if (parentObj == null || idObj == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String parentId = String.valueOf(parentObj);
+			Integer Id = Integer.valueOf(String.valueOf(idObj));
+			return headerDataInternal(parentId, Id);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
+	private ResponseEntity<Object> headerDataInternal(String parentId, Integer Id) {
 
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
 		DecimalFormat df = new DecimalFormat("#0");
@@ -3704,7 +3970,7 @@ public class EXuserController {
 						}
 
 					}
-					return new ResponseEntity<Object>(data, HttpStatus.OK);
+					return transportResponse(data, HttpStatus.OK);
 				} else {
 					return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
 				}
@@ -3874,6 +4140,20 @@ public class EXuserController {
 		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 	}
 
+	@RequestMapping(value = "/checkUserId", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> checkUserIdByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("userId") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return checkUserId(String.valueOf(body.get("userId")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/userByUserLike", method = RequestMethod.GET)
 	public ResponseEntity<Object> userByUserLike(@RequestParam String term) {
 
@@ -4009,6 +4289,20 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = "userByParentId", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> userByParentIdByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("parentId") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return userByParentId(String.valueOf(body.get("parentId")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "updateKhataBook/{childId}/{amount}", method = RequestMethod.POST)
 	public ResponseEntity<Object> updateKhataBook(@PathVariable String childId, @PathVariable String amount) {
 
@@ -4036,6 +4330,11 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = "updateKhataBook", method = RequestMethod.POST)
+	public ResponseEntity<Object> updateKhataBookByParam(@RequestParam String childId, @RequestParam String amount) {
+		return updateKhataBook(childId, amount);
+	}
+
 	@RequestMapping(value = "viewKhataBook/{childId}", method = RequestMethod.GET)
 	public ResponseEntity<Object> viewKhataBook(@PathVariable String childId) {
 
@@ -4048,6 +4347,11 @@ public class EXuserController {
 
 		return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
 
+	}
+
+	@RequestMapping(value = "viewKhataBook", method = RequestMethod.GET)
+	public ResponseEntity<Object> viewKhataBookByParam(@RequestParam String childId) {
+		return viewKhataBook(childId);
 	}
 
 	@RequestMapping(value = "/lenadena/{parentid}/{usertype}", method = RequestMethod.GET)
@@ -4268,6 +4572,20 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = "/casinoBetLockByParent", method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> casinoBetLockByParentByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return casinoBetLockByParent(String.valueOf(body.get("id")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@Transactional
 	@RequestMapping(value = "/casinobetUnLockByParent/{id}", method = RequestMethod.PUT)
 	public ResponseEntity<Object> casinobetUnLockByParent(@PathVariable("id") String id) {
@@ -4299,8 +4617,6 @@ public class EXuserController {
 									return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 								}
 						 }
-						
-
 					}
 				} else if (ubean.getUsertype() == 0) {
 					ArrayList<EXUser> userbeanlist = userRepo.findBySupermasterid(id.toString());
@@ -4404,6 +4720,20 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = "/casinobetUnLockByParent", method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> casinobetUnLockByParentByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return casinobetUnLockByParent(String.valueOf(body.get("id")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	@RequestMapping(value = "/userHerarchy/{id}", method = RequestMethod.GET, produces = "application/json")
 	public ResponseEntity<Object> getUserHierarchy(@PathVariable("id") String id) {
 
@@ -4464,6 +4794,20 @@ public class EXuserController {
 		}
 		return new ResponseEntity<Object>(response, HttpStatus.BAD_REQUEST);
 	}
+
+	@RequestMapping(value = "/userHerarchy", method = RequestMethod.POST, consumes = "application/json", produces = "application/json")
+	public ResponseEntity<Object> getUserHierarchyByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return getUserHierarchy(String.valueOf(body.get("id")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	@RequestMapping(value = "/powerUser", method = RequestMethod.GET)
 	public ResponseEntity<Object> powerUser() {
@@ -4506,6 +4850,20 @@ public class EXuserController {
 
 		return new ResponseEntity<Object>(HttpStatus.NO_CONTENT);
 
+	}
+
+	@RequestMapping(value = "/currentPartnership", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> currentPartnershipByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("userId") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			return currentPartnership(String.valueOf(body.get("userId")));
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 	
 	@RequestMapping(value = "updatePartnerShip/{subadminId}/{partnership}/{type}/{deletePass}", method = RequestMethod.POST)
@@ -4834,6 +5192,25 @@ public class EXuserController {
 		return new ResponseEntity<Object>(rbean, HttpStatus.BAD_REQUEST);
 
 	}
+
+	@RequestMapping(value = "updatePartnerShip", method = RequestMethod.POST, consumes = "application/json")
+	public ResponseEntity<Object> updatePartnerShipByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("subadminId") == null || body.get("partnership") == null || body.get("type") == null
+					|| body.get("deletePass") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			String subadminId = String.valueOf(body.get("subadminId"));
+			BigDecimal partnership = new BigDecimal(String.valueOf(body.get("partnership")));
+			String type = String.valueOf(body.get("type"));
+			String deletePass = String.valueOf(body.get("deletePass"));
+			return updatePartnerShip(subadminId, partnership, type, deletePass);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
 	
 	
 	@PutMapping(RouteConstants.ACCOUNT_LOCK_BYPARENT + "/{id}")
@@ -4949,6 +5326,21 @@ public class EXuserController {
 //		rbean.setTitle("Oops...");
 //		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
 
+	}
+
+	@RequestMapping(value = RouteConstants.ACCOUNT_LOCK_BYPARENT, method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> accouCloseByParentByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return accouCloseByParent(id);
+		} catch (Exception e) {
+			log.error("JWT verification or decryption failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	@PutMapping(RouteConstants.ACCOUNT_UNLOCK_BYPARENT + "/{id}")
@@ -5121,6 +5513,20 @@ public class EXuserController {
 
 	}
 
+	@RequestMapping(value = RouteConstants.ACCOUNT_UNLOCK_BYPARENT, method = {RequestMethod.PUT, RequestMethod.POST}, consumes = "application/json")
+	public ResponseEntity<Object> accountOpenByParentByPayload(@RequestBody String rawBody) {
+		try {
+			HashMap<String, Object> body = parseAndDecryptPayload(rawBody);
+			if (body == null || body.get("id") == null) {
+				return new ResponseEntity<Object>(HttpStatus.BAD_REQUEST);
+			}
+			Integer id = Integer.valueOf(String.valueOf(body.get("id")));
+			return accountOpenByParent(id);
+		} catch (Exception e) {
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
 	
 	@RequestMapping(value = "/findbetCountUser", method = RequestMethod.GET)
 	public ResponseEntity<Object> findbetCountUser() {
@@ -5163,6 +5569,11 @@ public class EXuserController {
 
 		}
 		return new ResponseEntity<Object>(rbean, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = "/AddBetCountUser", method = RequestMethod.POST)
+	public ResponseEntity<Object> addBetCountUserByParam(@RequestParam("userid") String userid) {
+		return AddBetCountUser(userid);
 	}
 
 	@RequestMapping(value = "/RemoveBetCountUser/{userid}", method = RequestMethod.POST)
@@ -5262,35 +5673,78 @@ public class EXuserController {
 	}
 	
 	
-	@PostMapping(value="/update-first-login-pass")
-	public ResponseEntity<Object>  updateFirstLoginPassword(@Valid @RequestBody FirstLoginChangePassReqBody passReqBodu){  
-		
-		String passwordMessage = UtilMethods.isPasswordValid(passReqBodu.getConfirmpasswrod());
-		if (null != passwordMessage) 
-			return new ResponseEntity<Object>(passwordMessage, HttpStatus.BAD_REQUEST);
-		EXUser currentUser = com.exchange.security.AuthContext.getCurrentUser();
-		if (currentUser == null) {
-			return new ResponseEntity<Object>("Unauthorized", HttpStatus.UNAUTHORIZED);
-		}
-		String userId = currentUser.getUserid();
-		EXUser user = userRepo.findByUserid(userId);
-		
-		if(user!=null && user.getUsertype() != 3)
-		{
-			if (!user.getPassword().equals(passReqBodu.getCurrentpassword())) {
-				return new ResponseEntity<Object>("Invalid Current Password", HttpStatus.BAD_REQUEST);
+	@PostMapping(value="/update-first-login-pass", consumes = "application/json")
+	public ResponseEntity<Object> updateFirstLoginPassword(@RequestBody String rawBody) {
+		try {
+			// Standalone page (no secure AJAX bridge) — parse JSON directly, session auth only
+			HashMap<String, Object> body = null;
+			String authorization = request.getHeader("Authorization");
+			if (authorization != null && authorization.startsWith("Bearer ")) {
+				body = parseAndDecryptPayload(rawBody);
+			} else {
+				com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+				body = mapper.readValue(rawBody, HashMap.class);
 			}
-			user.setPassword(passReqBodu.getConfirmpasswrod());
-			user.setPasswordtype("new");
-			if (null != userRepo.save(user)) {
-				return new ResponseEntity<Object>(null != user.getTransactionPasswordAllowed() && 
-						user.getTransactionPasswordAllowed() ? "" + user.getTransactionPassword() : "ok", HttpStatus.OK);
+			if (body == null || body.get("currentpassword") == null || body.get("confirmpasswrod") == null) {
+				return new ResponseEntity<Object>("Invalid request payload", HttpStatus.BAD_REQUEST);
 			}
-			//model.setViewName("first-login-passchange");
-		}
-		
+			String currentpassword = String.valueOf(body.get("currentpassword"));
+			String confirmpasswrod = String.valueOf(body.get("confirmpasswrod"));
 
-		return new ResponseEntity<Object>("Invalid User", HttpStatus.BAD_REQUEST);
+			String passwordMessage = UtilMethods.isPasswordValid(confirmpasswrod);
+			if (null != passwordMessage)
+				return new ResponseEntity<Object>(passwordMessage, HttpStatus.BAD_REQUEST);
+
+			EXUser currentUser = com.exchange.security.AuthContext.getCurrentUser();
+			if (currentUser == null) {
+				return new ResponseEntity<Object>("Unauthorized", HttpStatus.UNAUTHORIZED);
+			}
+			EXUser user = userRepo.findByUserid(currentUser.getUserid());
+			if (user != null && user.getUsertype() != 3) {
+				if (!user.getPassword().equals(currentpassword)) {
+					return new ResponseEntity<Object>("Invalid Current Password", HttpStatus.BAD_REQUEST);
+				}
+				user.setPassword(confirmpasswrod);
+				user.setPasswordtype("new");
+				if (null != userRepo.save(user)) {
+					return new ResponseEntity<Object>(null != user.getTransactionPasswordAllowed() &&
+							user.getTransactionPasswordAllowed() ? "" + user.getTransactionPassword() : "ok", HttpStatus.OK);
+				}
+			}
+			return new ResponseEntity<Object>("Invalid User", HttpStatus.BAD_REQUEST);
+		} catch (Exception e) {
+			log.error("update-first-login-pass failed", e);
+			return new ResponseEntity<Object>(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
+	private HashMap<String, Object> parseAndDecryptPayload(String rawBody) throws Exception {
+		// Verify JWT token
+		String authorization = request.getHeader("Authorization");
+		if (authorization == null || !authorization.startsWith("Bearer ")) {
+			throw new Exception("Missing or invalid JWT token");
+		}
+		String token = authorization.substring(7);
+		if (!jwtTokenUtil.validateToken(token)) {
+			throw new Exception("Invalid JWT token");
+		}
+
+		// Parse and decrypt if needed
+		HashMap<String, Object> body = null;
+		if (rawBody != null && !rawBody.isBlank()) {
+			if ("1".equals(request.getHeader("X-Encrypted-Request"))) {
+				// Encrypted payload
+				com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+				HashMap<String, String> encryptedBody = mapper.readValue(rawBody, HashMap.class);
+				String decryptedJson = transportEncryptionService.decryptForToken(token, encryptedBody.get("payload"));
+				body = mapper.readValue(decryptedJson, HashMap.class);
+			} else {
+				// Plain JSON
+				com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+				body = mapper.readValue(rawBody, HashMap.class);
+			}
+		}
+		return body;
 	}
 
 	private String sha256(String value) {
@@ -5329,6 +5783,61 @@ public class EXuserController {
 			}
 		}
 		return null;
+	}
+
+	private String getAccessTokenFromRequest() {
+		String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+		if (authorization != null && authorization.startsWith("Bearer ")) {
+			return authorization.substring(7);
+		}
+
+		String token = request.getHeader("X-Auth-Token");
+		if (token != null && !token.isBlank()) {
+			return token;
+		}
+
+		return getCookieValue(request, "jwtToken");
+	}
+
+	private boolean wantsEncryptedResponse() {
+		return "1".equals(request.getHeader(ENCRYPTED_RESPONSE_HEADER));
+	}
+
+	private ResponseEntity<Object> transportResponse(Object body, HttpStatus status) {
+		if (body == null || !status.is2xxSuccessful() || !wantsEncryptedResponse()) {
+			return new ResponseEntity<Object>(body, status);
+		}
+
+		String token = getAccessTokenFromRequest();
+		if (token == null || token.isBlank()) {
+			return new ResponseEntity<Object>(body, status);
+		}
+
+		try {
+			HashMap<String, Object> encryptedBody = new HashMap<String, Object>();
+			encryptedBody.put("encrypted", true);
+			encryptedBody.put("payload",
+					transportEncryptionService.encryptForToken(token, objectMapper.writeValueAsString(body)));
+			return new ResponseEntity<Object>(encryptedBody, status);
+		} catch (Exception ex) {
+			log.error("Unable to encrypt response payload", ex);
+			return new ResponseEntity<Object>(body, status);
+		}
+	}
+
+	private <T> T readTransportRequestBody(String rawBody, Class<T> clazz, boolean loginBootstrap) throws Exception {
+		String resolvedBody = rawBody;
+		if (rawBody != null && !rawBody.isBlank()) {
+			if (loginBootstrap && "1".equals(request.getHeader(ENCRYPTED_LOGIN_HEADER))) {
+				HashMap<String, String> encryptedBody = objectMapper.readValue(rawBody, HashMap.class);
+				resolvedBody = transportEncryptionService.decryptLoginPayload(encryptedBody.get("payload"));
+			} else if ("1".equals(request.getHeader(ENCRYPTED_REQUEST_HEADER))) {
+				HashMap<String, String> encryptedBody = objectMapper.readValue(rawBody, HashMap.class);
+				resolvedBody = transportEncryptionService.decryptForToken(getAccessTokenFromRequest(),
+						encryptedBody.get("payload"));
+			}
+		}
+		return objectMapper.readValue(resolvedBody, clazz);
 	}
 
 	private void addCookie(HttpServletResponse response, String name, String value, int maxAge, boolean httpOnly) {
@@ -5377,10 +5886,28 @@ public class EXuserController {
 		}
 	}
 	
+	@GetMapping("/auth/encryption/public-key")
+	public ResponseEntity<Object> getTransportPublicKey() {
+		HashMap<String, String> response = new HashMap<String, String>();
+		response.put("algorithm", "RSA-OAEP-256");
+		response.put("publicKey", transportEncryptionService.getLoginPublicKey());
+		return new ResponseEntity<Object>(response, HttpStatus.OK);
+	}
+
 	//siddarth code
 
 @PostMapping(value = RouteConstants.LOGIN_ADMIN, consumes = "application/json")
-	public ResponseEntity<Object> loginadmin(@RequestBody LoginAdminRequest login) {
+	public ResponseEntity<Object> loginadmin(@RequestBody String rawBody) {
+		LoginAdminRequest login;
+		try {
+			login = readTransportRequestBody(rawBody, LoginAdminRequest.class, true);
+		} catch (Exception ex) {
+			ResponseBean invalidPayload = new ResponseBean();
+			invalidPayload.setMessage("Invalid encrypted login payload");
+			invalidPayload.setType("error");
+			invalidPayload.setTitle("Oops...");
+			return new ResponseEntity<Object>(invalidPayload, HttpStatus.BAD_REQUEST);
+		}
 
 		ModelAndView model = new ModelAndView();
 		EXUser usersession = com.exchange.security.AuthContext.getCurrentUser();
@@ -5584,11 +6111,10 @@ public class EXuserController {
 						rbean.setType("success");
 						rbean.setTitle("Success");
 
-						if (user.getUsertype() == 4 || user.getUsertype() == 6) {
+						// Only usertype 4 is allowed to keep multiple active sessions.
+						if (user.getUsertype() != 4) {
 							userLoginRepo.deleteByUserid(user.getUserid());
-						} else {
-							userLoginRepo.deleteByUseridAndLoginIp(user.getUserid(), localhost.getHostAddress().trim());
-
+							jwtTokenMongoRepository.deleteByUserid(user.getUserid());
 						}
 
 						HttpHeaders headers = new HttpHeaders();
