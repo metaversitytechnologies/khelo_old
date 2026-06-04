@@ -23,8 +23,8 @@ public class ScoreProxyController {
     }
 
     private static final String GETSCOREDATA_ORIGIN = "https://getscoredata.com";
-    private static final String REFERER = "https://khelo7.com/";
-    private static final String ORIGIN = "https://khelo7.com";
+    private static final String REFERER = "https://wnp9.pro/";
+    private static final String ORIGIN = "https://wnp9.pro";
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36";
 
     private HttpHeaders buildProxyHeaders(String accept) {
@@ -234,7 +234,7 @@ public class ScoreProxyController {
     private static final String SCORECACHE_ORIGIN = "https://scorecache.tresting.com";
 
     /**
-     * Proxy for scorecache.tresting.com — always sends domain=khelo7.com upstream.
+     * Proxy for scorecache.tresting.com — always sends domain=wnp9.pro upstream.
      */
     @GetMapping(value = "/scorecache-proxy/**")
     public ResponseEntity<byte[]> proxyScoreCacheApi(HttpServletRequest request) {
@@ -247,19 +247,19 @@ public class ScoreProxyController {
 
         String queryString = request.getQueryString();
         if (queryString == null || queryString.isEmpty()) {
-            queryString = "domain=khelo7.com";
+            queryString = "domain=wnp9.pro";
         } else if (queryString.contains("domain=")) {
-            queryString = queryString.replaceAll("domain=[^&]*", "domain=khelo7.com");
+            queryString = queryString.replaceAll("domain=[^&]*", "domain=wnp9.pro");
         } else {
-            queryString = queryString + "&domain=khelo7.com";
+            queryString = queryString + "&domain=wnp9.pro";
         }
 
         String targetUrl = SCORECACHE_ORIGIN + "/" + path + "?" + queryString;
         System.out.println("[scorecache-proxy] -> " + targetUrl);
         HttpHeaders headers = new HttpHeaders();
         headers.set("accept", "*/*");
-        headers.set("origin", "https://khelo7.com");
-        headers.set("referer", "https://khelo7.com/");
+        headers.set("origin", "https://wnp9.pro");
+        headers.set("referer", "https://wnp9.pro");
         headers.set("user-agent", UA);
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
